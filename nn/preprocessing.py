@@ -3,13 +3,6 @@ import numpy as np
 
 
 class Scaler:
-    """Base class for feature scalers.
-
-    fit() learns the numbers from the TRAINING data only.
-    transform() applies the same numbers to any data (train, test, new data).
-    The scaler can be saved and loaded, so new data is scaled exactly like
-    the training data was.
-    """
 
     def fit(self, x: np.ndarray) -> "Scaler":
         raise NotImplementedError
@@ -39,7 +32,6 @@ class Scaler:
 
 
 class StandardScaler(Scaler):
-    """Each feature becomes: (x - mean) / std  -> mean 0, std 1."""
 
     def __init__(self):
         self.mean = None
@@ -66,7 +58,6 @@ class StandardScaler(Scaler):
 
 
 class MinMaxScaler(Scaler):
-    """Each feature becomes: (x - min) / (max - min)  -> range [0, 1]."""
 
     def __init__(self):
         self.min = None
@@ -100,14 +91,6 @@ SCALER_REGISTRY = {
 
 
 def train_test_split(x: np.ndarray, y: np.ndarray, test_size: float = 0.2, seed: int | None = None):
-    """Shuffles the examples, then splits them into a training part and a testing part.
-
-    Returns: x_train, x_test, y_train, y_test
-
-    To also get a validation set (Lab 5), call it twice:
-        x_train, x_test, y_train, y_test = train_test_split(x, y, 0.2, seed)
-        x_train, x_val, y_train, y_val = train_test_split(x_train, y_train, 0.2, seed)
-    """
     n_samples = x.shape[0]
     rng = np.random.default_rng(seed)
     indices = rng.permutation(n_samples)
