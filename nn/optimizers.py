@@ -2,12 +2,6 @@ import numpy as np
 
 
 class Optimizer:
-    """Base class for optimizers.
-
-    An optimizer updates the weights of every layer after backpropagation
-    has filled layer.grads. The learning rate (eta) is a hyperparameter of
-    the network, so it is passed to step() each time.
-    """
 
     def step(self, layers: list, learning_rate: float) -> None:
         raise NotImplementedError
@@ -21,14 +15,6 @@ class Optimizer:
 
 
 class SGD(Optimizer):
-    """Gradient descent, exactly as in Lab 5:
-
-        w = w - eta * dJ/dw
-
-    With batch_size = 1 this is the "vanilla (stochastic) backpropagation"
-    of the lab (update after every example). With a bigger batch_size it is
-    the "batch backpropagation" of the lab.
-    """
 
     def step(self, layers: list, learning_rate: float) -> None:
         for layer in layers:
@@ -37,14 +23,6 @@ class SGD(Optimizer):
 
 
 class Adam(Optimizer):
-    """Adam optimizer (Adaptive Moment Estimation).
-
-    It is still gradient descent, but each weight gets its own step size:
-      m = running average of the gradient          (beta1)
-      v = running average of the squared gradient  (beta2)
-      w = w - eta * m_hat / (sqrt(v_hat) + eps)
-    m_hat and v_hat correct m and v, which start at zero (bias correction).
-    """
 
     def __init__(self, beta1: float = 0.9, beta2: float = 0.999, eps: float = 1e-8):
         self.beta1 = beta1
