@@ -1,17 +1,6 @@
 import numpy as np
 
-# Every metric takes (y_true, y_pred):
-#   y_true = the true targets from the dataset
-#   y_pred = the raw output of the network (net.predict(x))
-# Classification metrics first turn both into class labels with to_labels().
-
-
 def to_labels(y: np.ndarray) -> np.ndarray:
-    """Turns network outputs (or targets) into class labels 0, 1, 2, ...
-
-    - One output column (sigmoid, binary problem): label = 1 if value >= 0.5 else 0
-    - Several output columns (one neuron per class): label = index of the biggest value
-    """
     y = np.asarray(y)
     if y.ndim == 1:
         y = y.reshape(-1, 1)
@@ -23,14 +12,12 @@ def to_labels(y: np.ndarray) -> np.ndarray:
 # ---------------- Classification metrics ----------------
 
 def accuracy(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """Fraction of examples whose predicted class is correct."""
     true_labels = to_labels(y_true)
     pred_labels = to_labels(y_pred)
     return float(np.mean(true_labels == pred_labels))
 
 
 def confusion_matrix(y_true: np.ndarray, y_pred: np.ndarray) -> np.ndarray:
-    """matrix[i][j] = number of examples of true class i predicted as class j."""
     true_labels = to_labels(y_true)
     pred_labels = to_labels(y_pred)
     n_classes = max(true_labels.max(), pred_labels.max()) + 1
@@ -41,18 +28,16 @@ def confusion_matrix(y_true: np.ndarray, y_pred: np.ndarray) -> np.ndarray:
 
 
 def precision(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """precision of a class = TP / (TP + FP), averaged over all classes (macro)."""
     matrix = confusion_matrix(y_true, y_pred)
     scores = []
     for c in range(len(matrix)):
         tp = matrix[c][c]
-        predicted_as_c = matrix[:, c].sum()          # TP + FP
+        predicted_as_c = matrix[:, c].sum()         
         scores.append(tp / predicted_as_c if predicted_as_c > 0 else 0.0)
     return float(np.mean(scores))
 
 
 def recall(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """recall of a class = TP / (TP + FN), averaged over all classes (macro)."""
     matrix = confusion_matrix(y_true, y_pred)
     scores = []
     for c in range(len(matrix)):
@@ -63,7 +48,6 @@ def recall(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def f1_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """F1 of a class = 2 * P * R / (P + R), averaged over all classes (macro)."""
     matrix = confusion_matrix(y_true, y_pred)
     scores = []
     for c in range(len(matrix)):

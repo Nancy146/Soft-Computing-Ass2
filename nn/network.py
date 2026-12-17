@@ -79,7 +79,7 @@ class NeuralNetwork:
         return grad
 
     def step(self) -> None:
-        # The optimizer (SGD or Adam) updates the weights using layer.grads
+        # The optimizer (SGD) updates the weights using layer.grads
         self.optimizer.step(self.layers, self.learning_rate)
 
     def fit(

@@ -13,7 +13,7 @@ from nn.activations import Sigmoid, Tanh
 from nn.layers import Dense
 from nn.losses import MSE, BinaryCrossEntropy
 from nn.network import NeuralNetwork
-from nn.optimizers import SGD, Adam
+from nn.optimizers import SGD
 from nn.early_stopping import EarlyStopping
 from nn.metrics import (accuracy, confusion_matrix, precision, recall, f1_score,
                         mean_squared_error, mean_absolute_error)
@@ -23,15 +23,15 @@ XOR_X = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
 XOR_Y = np.array([[0.0], [1.0], [1.0], [0.0]])
 
 
-def make_xor_net(optimizer, learning_rate, epochs, patience=None, acceptable_error=None):
+def make_xor_net(epochs, patience=None, acceptable_error=None):
     return NeuralNetwork(
         layers=[Dense(2, 8, init="xavier"), Tanh(), Dense(8, 1, init="xavier"), Sigmoid()],
         loss=BinaryCrossEntropy(),
-        learning_rate=learning_rate,
+        learning_rate=0.5,
         batch_size=4,
         epochs=epochs,
         shuffle=False,
-        optimizer=optimizer,
+        optimizer=SGD(),
         patience=patience,
         acceptable_error=acceptable_error,
     )
@@ -67,22 +67,22 @@ def test_sgd_matches_lab5_example():
     assert np.allclose(hidden.params["W"][1], [0.99, 0.99], atol=0.01)           # w12, w22
 
 
-def test_adam_first_step_size():
-    """In its first step Adam moves each weight by about learning_rate, against the gradient."""
+def test_sgd_step():
+    """One SGD step: w = w - learning_rate * gradient."""
     layer = Dense(1, 1)
     layer.params["W"] = np.array([[1.0]])
     layer.params["b"] = np.array([[1.0]])
     layer.grads["W"] = np.array([[5.0]])     # positive gradient -> weight goes down
     layer.grads["b"] = np.array([[-0.2]])    # negative gradient -> bias goes up
 
-    Adam().step([layer], learning_rate=0.1)
+    SGD().step([layer], learning_rate=0.1)
 
-    assert np.isclose(layer.params["W"][0, 0], 0.9)
-    assert np.isclose(layer.params["b"][0, 0], 1.1)
+    assert np.isclose(layer.params["W"][0, 0], 1.0 - 0.1 * 5.0)      # 0.5
+    assert np.isclose(layer.params["b"][0, 0], 1.0 - 0.1 * -0.2)     # 1.02
 
 
-def test_adam_learns_xor():
-    net = make_xor_net(Adam(), learning_rate=0.05, epochs=500)
+def test_sgd_learns_xor():
+    net = make_xor_net(epochs=2000)
     history = net.fit(XOR_X, XOR_Y)
     assert history["loss"][-1] < history["loss"][0]
     assert np.array_equal(net.predict_classes(XOR_X), XOR_Y.ravel())
@@ -124,7 +124,7 @@ def test_regression_metrics():
 # ---------------- Evaluate and predict ----------------
 
 def test_evaluate_and_predict():
-    net = make_xor_net(Adam(), learning_rate=0.05, epochs=50)
+    net = make_xor_net(epochs=50)
     net.fit(XOR_X, XOR_Y)
 
     preds = net.predict(XOR_X)
@@ -140,8 +140,7 @@ def test_evaluate_and_predict():
 # ---------------- Save and load ----------------
 
 def test_save_and_load_gives_identical_predictions():
-    net = make_xor_net(Adam(beta1=0.8), learning_rate=0.05, epochs=100, patience=5,
-                       acceptable_error=0.01)
+    net = make_xor_net(epochs=100, patience=5, acceptable_error=0.01)
     net.fit(XOR_X, XOR_Y)
 
     path = os.path.join(tempfile.mkdtemp(), "model.json")
@@ -149,9 +148,8 @@ def test_save_and_load_gives_identical_predictions():
     loaded = NeuralNetwork.load(path)
 
     assert np.array_equal(net.predict(XOR_X), loaded.predict(XOR_X))   # exactly the same
-    assert isinstance(loaded.optimizer, Adam)
-    assert loaded.optimizer.beta1 == 0.8
-    assert loaded.learning_rate == 0.05
+    assert isinstance(loaded.optimizer, SGD)
+    assert loaded.learning_rate == 0.5
     assert loaded.patience == 5
     assert loaded.acceptable_error == 0.01
     assert isinstance(loaded.loss, BinaryCrossEntropy)
@@ -180,7 +178,7 @@ def test_fit_stops_early_and_keeps_best_weights():
     # Validation labels are the opposite of XOR, so the validation loss gets
     # worse while the network learns XOR. Training must stop early.
     y_val = 1.0 - XOR_Y
-    net = make_xor_net(Adam(), learning_rate=0.05, epochs=500, patience=10)
+    net = make_xor_net(epochs=500, patience=10)
     history = net.fit(XOR_X, XOR_Y, x_val=XOR_X, y_val=y_val)
 
     assert len(history["loss"]) < 500
@@ -191,7 +189,7 @@ def test_fit_stops_early_and_keeps_best_weights():
 
 def test_stops_when_error_is_acceptable():
     # Lab 5: "Loop for a number of epochs or until an acceptable error is reached"
-    net = make_xor_net(Adam(), learning_rate=0.05, epochs=2000, acceptable_error=0.1)
+    net = make_xor_net(epochs=2000, acceptable_error=0.1)
     history = net.fit(XOR_X, XOR_Y)
 
     assert len(history["loss"]) < 2000              # stopped before the last epoch
@@ -200,7 +198,7 @@ def test_stops_when_error_is_acceptable():
 
 
 def test_no_early_stopping_without_validation_data():
-    net = make_xor_net(SGD(), learning_rate=0.5, epochs=30, patience=2)
+    net = make_xor_net(epochs=30, patience=2)
     history = net.fit(XOR_X, XOR_Y)
     assert len(history["loss"]) == 30
 
