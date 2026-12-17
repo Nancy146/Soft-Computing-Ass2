@@ -132,7 +132,6 @@ class NeuralNetwork:
                     print(f"Early stopping at epoch {epoch + 1}")
                 break
 
-            # Lab 5 / Lec13: stop when the training error is acceptable
             if self.acceptable_error is not None and epoch_loss <= self.acceptable_error:
                 if verbose:
                     print(f"Acceptable error reached at epoch {epoch + 1}")
