@@ -56,36 +56,8 @@ class StandardScaler(Scaler):
         return scaler
 
 
-class MinMaxScaler(Scaler):
-
-    def __init__(self):
-        self.min = None
-        self.max = None
-
-    def fit(self, x: np.ndarray) -> "MinMaxScaler":
-        self.min = np.min(x, axis=0)
-        self.max = np.max(x, axis=0)
-        return self
-
-    def transform(self, x: np.ndarray) -> np.ndarray:
-        value_range = self.max - self.min
-        value_range = np.where(value_range == 0, 1.0, value_range)   # constant feature
-        return (x - self.min) / value_range
-
-    def to_dict(self) -> dict:
-        return {"type": "MinMaxScaler", "min": self.min.tolist(), "max": self.max.tolist()}
-
-    @classmethod
-    def from_dict(cls, data: dict) -> "MinMaxScaler":
-        scaler = cls()
-        scaler.min = np.array(data["min"], dtype=np.float64)
-        scaler.max = np.array(data["max"], dtype=np.float64)
-        return scaler
-
-
 SCALER_REGISTRY = {
     "StandardScaler": StandardScaler,
-    "MinMaxScaler": MinMaxScaler,
 }
 
 

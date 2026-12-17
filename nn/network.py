@@ -4,7 +4,6 @@ from nn.activations import ACTIVATION_REGISTRY, Activation
 from nn.layers import Dense, Layer
 from nn.losses import LOSS_REGISTRY, Loss, MSE
 from nn.optimizers import OPTIMIZER_REGISTRY, Optimizer, SGD
-from nn.early_stopping import EarlyStopping
 from nn.metrics import to_labels
 
 
@@ -21,7 +20,6 @@ class NeuralNetwork:
         shuffle: bool = True,
         seed: int | None = 42,
         optimizer: Optimizer | None = None,
-        patience: int | None = None,
         acceptable_error: float | None = None,
     ):
         self.layers: list[Layer] = layers if layers is not None else []
@@ -35,7 +33,6 @@ class NeuralNetwork:
         self.history: dict[str, list[float]] = {"loss": []}
         
         self.optimizer: Optimizer = optimizer if optimizer is not None else SGD()
-        self.patience = patience
         self.acceptable_error = acceptable_error
 
     def add(self, layer: Layer) -> "NeuralNetwork":
@@ -49,7 +46,6 @@ class NeuralNetwork:
         epochs: int | None = None,
         shuffle: bool | None = None,
         optimizer: Optimizer | None = None,
-        patience: int | None = None,
         acceptable_error: float | None = None,
     ) -> None:
         if learning_rate is not None:
@@ -62,8 +58,6 @@ class NeuralNetwork:
             self.shuffle = shuffle
         if optimizer is not None:
             self.optimizer = optimizer
-        if patience is not None:
-            self.patience = patience
         if acceptable_error is not None:
             self.acceptable_error = acceptable_error
 
@@ -82,21 +76,9 @@ class NeuralNetwork:
         # The optimizer (SGD) updates the weights using layer.grads
         self.optimizer.step(self.layers, self.learning_rate)
 
-    def fit(
-        self,
-        x: np.ndarray,
-        y: np.ndarray,
-        x_val: np.ndarray | None = None,
-        y_val: np.ndarray | None = None,
-        verbose: bool = False,
-    ) -> dict[str, list[float]]:
-        self.history = {"loss": [], "val_loss": []}
+    def fit(self, x: np.ndarray, y: np.ndarray, verbose: bool = False) -> dict[str, list[float]]:
+        self.history = {"loss": []}
         n_samples = x.shape[0]
-
-        # Early stopping is used only if patience is set and validation data is given
-        early_stopping = None
-        if self.patience is not None and x_val is not None:
-            early_stopping = EarlyStopping(self.patience)
 
         for epoch in range(self.epochs):
             if self.shuffle:
@@ -120,27 +102,15 @@ class NeuralNetwork:
             epoch_loss = self.loss.forward(full_pred, y)
             self.history["loss"].append(epoch_loss)
 
-            if x_val is not None:
-                val_loss = self.loss.forward(self.forward(x_val), y_val)
-                self.history["val_loss"].append(val_loss)
-
             if verbose and (epoch == 0 or (epoch + 1) % max(1, self.epochs // 10) == 0):
                 print(f"Epoch {epoch + 1}/{self.epochs} - loss: {epoch_loss:.6f}")
 
-            if early_stopping is not None and early_stopping.check(val_loss, self.layers):
-                if verbose:
-                    print(f"Early stopping at epoch {epoch + 1}")
-                break
-
-            # Lab 5 / Lec13: stop when the training error is acceptable
+            # Lab 5: "Loop for a number of epochs or until an acceptable error is reached"
+            # Lec13: "If Ep <= acceptable value then stop"
             if self.acceptable_error is not None and epoch_loss <= self.acceptable_error:
                 if verbose:
                     print(f"Acceptable error reached at epoch {epoch + 1}")
                 break
-
-        # Keep the weights of the epoch with the best validation loss
-        if early_stopping is not None:
-            early_stopping.restore(self.layers)
 
         return self.history
 
@@ -149,11 +119,9 @@ class NeuralNetwork:
         return self.forward(x)
 
     def predict_classes(self, x: np.ndarray) -> np.ndarray:
-        """Class labels: threshold 0.5 for one output, biggest output otherwise."""
         return to_labels(self.predict(x))
 
     def evaluate(self, x: np.ndarray, y: np.ndarray, metrics: list | None = None) -> dict[str, float]:
-        """Returns the loss and each metric, e.g. metrics=[accuracy, f1_score]."""
         preds = self.predict(x)
         results = {"loss": self.loss.forward(preds, y)}
         if metrics is not None:
@@ -169,7 +137,6 @@ class NeuralNetwork:
                 "epochs": self.epochs,
                 "shuffle": self.shuffle,
                 "seed": self.seed,
-                "patience": self.patience,
                 "acceptable_error": self.acceptable_error,
             },
             "loss": self.loss.to_dict(),
@@ -210,7 +177,6 @@ class NeuralNetwork:
             shuffle=hp["shuffle"],
             seed=hp.get("seed"),
             optimizer=optimizer,
-            patience=hp.get("patience"),
             acceptable_error=hp.get("acceptable_error"),
         )
         return net

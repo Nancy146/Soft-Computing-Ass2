@@ -1,5 +1,5 @@
-"""Unit tests for Role 2: optimizers, metrics, evaluate, predict,
-save/load, early stopping and preprocessing.
+"""Unit tests for Role 2: optimizer, metrics, evaluate, predict,
+save/load, stopping at an acceptable error, and preprocessing.
 
 Run from the project folder with either:
     python -m pytest tests
@@ -14,16 +14,14 @@ from nn.layers import Dense
 from nn.losses import MSE, BinaryCrossEntropy
 from nn.network import NeuralNetwork
 from nn.optimizers import SGD
-from nn.early_stopping import EarlyStopping
-from nn.metrics import (accuracy, confusion_matrix, precision, recall, f1_score,
-                        mean_squared_error, mean_absolute_error)
-from nn.preprocessing import StandardScaler, MinMaxScaler, Scaler, train_test_split
+from nn.metrics import accuracy, confusion_matrix, precision, recall, f1_score
+from nn.preprocessing import StandardScaler, Scaler, train_test_split
 
 XOR_X = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
 XOR_Y = np.array([[0.0], [1.0], [1.0], [0.0]])
 
 
-def make_xor_net(epochs, patience=None, acceptable_error=None):
+def make_xor_net(epochs, acceptable_error=None):
     return NeuralNetwork(
         layers=[Dense(2, 8, init="xavier"), Tanh(), Dense(8, 1, init="xavier"), Sigmoid()],
         loss=BinaryCrossEntropy(),
@@ -32,7 +30,6 @@ def make_xor_net(epochs, patience=None, acceptable_error=None):
         epochs=epochs,
         shuffle=False,
         optimizer=SGD(),
-        patience=patience,
         acceptable_error=acceptable_error,
     )
 
@@ -114,13 +111,6 @@ def test_multiclass_metrics():
     assert np.isclose(f1_score(y_true, y_pred), (1 + 0 + 0.8) / 3)
 
 
-def test_regression_metrics():
-    y_true = np.array([1.0, 2.0, 3.0])
-    y_pred = np.array([1.0, 2.0, 5.0])
-    assert np.isclose(mean_squared_error(y_true, y_pred), 4 / 3)
-    assert np.isclose(mean_absolute_error(y_true, y_pred), 2 / 3)
-
-
 # ---------------- Evaluate and predict ----------------
 
 def test_evaluate_and_predict():
@@ -140,7 +130,7 @@ def test_evaluate_and_predict():
 # ---------------- Save and load ----------------
 
 def test_save_and_load_gives_identical_predictions():
-    net = make_xor_net(epochs=100, patience=5, acceptable_error=0.01)
+    net = make_xor_net(epochs=100, acceptable_error=0.01)
     net.fit(XOR_X, XOR_Y)
 
     path = os.path.join(tempfile.mkdtemp(), "model.json")
@@ -150,42 +140,11 @@ def test_save_and_load_gives_identical_predictions():
     assert np.array_equal(net.predict(XOR_X), loaded.predict(XOR_X))   # exactly the same
     assert isinstance(loaded.optimizer, SGD)
     assert loaded.learning_rate == 0.5
-    assert loaded.patience == 5
     assert loaded.acceptable_error == 0.01
     assert isinstance(loaded.loss, BinaryCrossEntropy)
 
 
-# ---------------- Early stopping ----------------
-
-def test_early_stopping_class():
-    layer = Dense(1, 1)
-    stopper = EarlyStopping(patience=2)
-
-    layer.params["W"] = np.array([[1.0]])
-    assert stopper.check(1.0, [layer]) is False   # best so far
-    layer.params["W"] = np.array([[2.0]])
-    assert stopper.check(0.5, [layer]) is False   # new best (W = 2)
-    layer.params["W"] = np.array([[3.0]])
-    assert stopper.check(0.6, [layer]) is False   # 1 epoch without improvement
-    layer.params["W"] = np.array([[4.0]])
-    assert stopper.check(0.7, [layer]) is True    # 2 epochs without improvement -> stop
-
-    stopper.restore([layer])
-    assert layer.params["W"][0, 0] == 2.0         # best weights are back
-
-
-def test_fit_stops_early_and_keeps_best_weights():
-    # Validation labels are the opposite of XOR, so the validation loss gets
-    # worse while the network learns XOR. Training must stop early.
-    y_val = 1.0 - XOR_Y
-    net = make_xor_net(epochs=500, patience=10)
-    history = net.fit(XOR_X, XOR_Y, x_val=XOR_X, y_val=y_val)
-
-    assert len(history["loss"]) < 500
-    assert len(history["val_loss"]) == len(history["loss"])
-    best_val_loss = min(history["val_loss"])
-    assert np.isclose(net.evaluate(XOR_X, y_val)["loss"], best_val_loss)
-
+# ---------------- Stopping rule (Lab 5) ----------------
 
 def test_stops_when_error_is_acceptable():
     # Lab 5: "Loop for a number of epochs or until an acceptable error is reached"
@@ -197,8 +156,8 @@ def test_stops_when_error_is_acceptable():
     assert all(loss > 0.1 for loss in history["loss"][:-1])   # earlier epochs had not
 
 
-def test_no_early_stopping_without_validation_data():
-    net = make_xor_net(epochs=30, patience=2)
+def test_runs_all_epochs_without_acceptable_error():
+    net = make_xor_net(epochs=30)
     history = net.fit(XOR_X, XOR_Y)
     assert len(history["loss"]) == 30
 
@@ -213,23 +172,20 @@ def test_standard_scaler():
     assert np.allclose(scaled[:, 2], 0.0)   # constant column: no division by zero
 
 
-def test_min_max_scaler():
-    x_train = np.array([[0.0, 10.0], [5.0, 20.0], [10.0, 30.0]])
-    scaler = MinMaxScaler().fit(x_train)
-    assert np.allclose(scaler.transform(x_train), [[0, 0], [0.5, 0.5], [1, 1]])
-    # New data uses the training min and max
-    assert np.allclose(scaler.transform(np.array([[20.0, 10.0]])), [[2.0, 0.0]])
+def test_scaler_uses_training_numbers_on_new_data():
+    x_train = np.array([[0.0], [10.0]])            # mean 5, std 5
+    scaler = StandardScaler().fit(x_train)
+    assert np.allclose(scaler.transform(np.array([[20.0]])), [[3.0]])   # (20 - 5) / 5
 
 
 def test_scaler_save_and_load():
     x = np.random.default_rng(0).normal(size=(20, 3))
-    folder = tempfile.mkdtemp()
-    for scaler in [StandardScaler().fit(x), MinMaxScaler().fit(x)]:
-        path = os.path.join(folder, "scaler.json")
-        scaler.save(path)
-        loaded = Scaler.load(path)
-        assert type(loaded) is type(scaler)
-        assert np.array_equal(scaler.transform(x), loaded.transform(x))
+    scaler = StandardScaler().fit(x)
+    path = os.path.join(tempfile.mkdtemp(), "scaler.json")
+    scaler.save(path)
+    loaded = Scaler.load(path)
+    assert type(loaded) is StandardScaler
+    assert np.array_equal(scaler.transform(x), loaded.transform(x))
 
 
 def test_train_test_split():

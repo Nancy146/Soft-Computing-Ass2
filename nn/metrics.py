@@ -58,13 +58,3 @@ def f1_score(y_true: np.ndarray, y_pred: np.ndarray) -> float:
         r = tp / actually_c if actually_c > 0 else 0.0
         scores.append(2 * p * r / (p + r) if (p + r) > 0 else 0.0)
     return float(np.mean(scores))
-
-
-# ---------------- Regression metrics ----------------
-
-def mean_squared_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    return float(np.mean((np.asarray(y_true) - np.asarray(y_pred)) ** 2))
-
-
-def mean_absolute_error(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    return float(np.mean(np.abs(np.asarray(y_true) - np.asarray(y_pred))))
