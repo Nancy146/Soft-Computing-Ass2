@@ -105,8 +105,6 @@ class NeuralNetwork:
             if verbose and (epoch == 0 or (epoch + 1) % max(1, self.epochs // 10) == 0):
                 print(f"Epoch {epoch + 1}/{self.epochs} - loss: {epoch_loss:.6f}")
 
-            # Lab 5: "Loop for a number of epochs or until an acceptable error is reached"
-            # Lec13: "If Ep <= acceptable value then stop"
             if self.acceptable_error is not None and epoch_loss <= self.acceptable_error:
                 if verbose:
                     print(f"Acceptable error reached at epoch {epoch + 1}")
