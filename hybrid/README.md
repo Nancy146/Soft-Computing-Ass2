@@ -11,14 +11,14 @@ The network does the pattern recognition. The fuzzy system combines its score wi
 can read directly ("is the worst concave-points value high?") and returns a risk level with a rule-by-rule explanation.
 
 ## Files (and where each idea comes from in the course)
-| File | What it holds | Source |
-|---|---|---|
-| `membership.py` | `FuzzySet`: triangular / trapezoidal sets and shoulders, membership by line equations, centroid = average of the defining points | Lecture 10-11, Lab 4 |
-| `rules.py` | `Is`, `And` (min), `Or` (max), `Not` (1 - x), `Rule` | Lecture 10, Lab 4 |
-| `defuzzify.py` | weighted average (used), centroid and mean of maximum (available) | Lecture 11, Lab 4 |
-| `fuzzy_system.py` | Mamdani pipeline: fuzzify -> evaluate rules -> aggregate with max -> defuzzify | Lecture 11, Lab 4 (and the Lab 4 HTML page) |
-| `wdbc_fuzzy.py` | the WDBC-specific design: variables, fuzzy sets, the 9 rules | this project |
-| `hybrid_model.py` | `HybridModel`: raw rows in, risk / decision / explanation out | this project |
+| File | What it holds |
+|---|---|
+| `membership.py` | `FuzzySet`: triangular / trapezoidal sets and shoulders, membership by line equations, centroid = average of the defining points |
+| `rules.py` | `Is`, `And` (min), `Or` (max), `Not` (1 - x), `Rule` |
+| `defuzzify.py` | weighted average (used), centroid and mean of maximum (available) |
+| `fuzzy_system.py` | Mamdani pipeline: fuzzify -> evaluate rules -> aggregate with max -> defuzzify |
+| `wdbc_fuzzy.py` | the WDBC-specific design: variables, fuzzy sets, the 9 rules |
+| `hybrid_model.py` | `HybridModel`: raw rows in, risk / decision / explanation out |
 
 ## Design decisions
 Chosen by you: sequential NN -> fuzzy; weighted-average defuzzification with the lab's centroids; the fuzzy rules use the
