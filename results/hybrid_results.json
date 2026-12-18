@@ -1,0 +1,206 @@
+{
+  "epochs": 10,
+  "hidden_units": 8,
+  "splits": [
+    {
+      "seed": 1,
+      "baseline": {
+        "accuracy": 0.956140350877193,
+        "malignant_recall": 0.9090909090909091,
+        "confusion": [
+          [
+            69,
+            1
+          ],
+          [
+            4,
+            40
+          ]
+        ]
+      },
+      "hybrid": {
+        "accuracy": 0.956140350877193,
+        "malignant_recall": 0.9090909090909091,
+        "confusion": [
+          [
+            69,
+            1
+          ],
+          [
+            4,
+            40
+          ]
+        ]
+      },
+      "decisions_changed": 0,
+      "nn_band": {
+        "patients": 2,
+        "errors_inside": 1
+      },
+      "risk_band": {
+        "patients": 2,
+        "errors_inside": 1
+      }
+    },
+    {
+      "seed": 2,
+      "baseline": {
+        "accuracy": 0.9912280701754386,
+        "malignant_recall": 1.0,
+        "confusion": [
+          [
+            67,
+            1
+          ],
+          [
+            0,
+            46
+          ]
+        ]
+      },
+      "hybrid": {
+        "accuracy": 0.9912280701754386,
+        "malignant_recall": 1.0,
+        "confusion": [
+          [
+            67,
+            1
+          ],
+          [
+            0,
+            46
+          ]
+        ]
+      },
+      "decisions_changed": 0,
+      "nn_band": {
+        "patients": 3,
+        "errors_inside": 1
+      },
+      "risk_band": {
+        "patients": 3,
+        "errors_inside": 1
+      }
+    },
+    {
+      "seed": 3,
+      "baseline": {
+        "accuracy": 1.0,
+        "malignant_recall": 1.0,
+        "confusion": [
+          [
+            67,
+            0
+          ],
+          [
+            0,
+            47
+          ]
+        ]
+      },
+      "hybrid": {
+        "accuracy": 1.0,
+        "malignant_recall": 1.0,
+        "confusion": [
+          [
+            67,
+            0
+          ],
+          [
+            0,
+            47
+          ]
+        ]
+      },
+      "decisions_changed": 0,
+      "nn_band": {
+        "patients": 0,
+        "errors_inside": 0
+      },
+      "risk_band": {
+        "patients": 0,
+        "errors_inside": 0
+      }
+    },
+    {
+      "seed": 4,
+      "baseline": {
+        "accuracy": 0.956140350877193,
+        "malignant_recall": 0.9047619047619048,
+        "confusion": [
+          [
+            71,
+            1
+          ],
+          [
+            4,
+            38
+          ]
+        ]
+      },
+      "hybrid": {
+        "accuracy": 0.956140350877193,
+        "malignant_recall": 0.9047619047619048,
+        "confusion": [
+          [
+            71,
+            1
+          ],
+          [
+            4,
+            38
+          ]
+        ]
+      },
+      "decisions_changed": 0,
+      "nn_band": {
+        "patients": 1,
+        "errors_inside": 1
+      },
+      "risk_band": {
+        "patients": 1,
+        "errors_inside": 1
+      }
+    },
+    {
+      "seed": 5,
+      "baseline": {
+        "accuracy": 0.9649122807017544,
+        "malignant_recall": 0.9318181818181818,
+        "confusion": [
+          [
+            69,
+            1
+          ],
+          [
+            3,
+            41
+          ]
+        ]
+      },
+      "hybrid": {
+        "accuracy": 0.9649122807017544,
+        "malignant_recall": 0.9318181818181818,
+        "confusion": [
+          [
+            69,
+            1
+          ],
+          [
+            3,
+            41
+          ]
+        ]
+      },
+      "decisions_changed": 0,
+      "nn_band": {
+        "patients": 2,
+        "errors_inside": 2
+      },
+      "risk_band": {
+        "patients": 2,
+        "errors_inside": 2
+      }
+    }
+  ]
+}
