@@ -6,7 +6,7 @@ from data_processing.data_loader import load_wdbc_clean
 from nn.activations import Sigmoid
 from nn.layers import Dense
 from nn.losses import MSE
-from nn.metrics import accuracy, confusion_matrix
+from nn.metrics import accuracy, confusion_matrix, recall
 from nn.network import NeuralNetwork
 from nn.optimizers import SGD
 from nn.preprocessing import Scaler, StandardScaler, train_test_split
@@ -20,14 +20,14 @@ TEST_SIZE = 0.2
 VALIDATION_SIZE = 0.2
 HIDDEN_SIZES = [2, 4, 8, 16, 32]
 HIDDEN_UNITS = 8
-LEARNING_RATE = 0.15
+LEARNING_RATE = 0.3
 EPOCH_OPTIONS = [5, 10, 25, 50, 100, 200]
 
 
-def build_network(n_inputs, hidden_units, epochs):
+def build_network(n_inputs, hidden_units, epochs, seed):
     return NeuralNetwork(
-        layers=[Dense(n_inputs, hidden_units, init="random"), Sigmoid(),
-                Dense(hidden_units, 1, init="random"), Sigmoid()],
+        layers=[Dense(n_inputs, hidden_units, seed=seed), Sigmoid(),
+                Dense(hidden_units, 1, seed=seed + 100), Sigmoid()],
         loss=MSE(),
         optimizer=SGD(),
         learning_rate=LEARNING_RATE,
@@ -40,7 +40,7 @@ def build_network(n_inputs, hidden_units, epochs):
 def evaluate_network(net, x, y):
     results = net.evaluate(x, y, metrics=[accuracy])
     matrix = confusion_matrix(y, net.predict(x))
-    results["malignant_recall"] = float(matrix[1, 1] / matrix[1].sum())
+    results["malignant_recall"] = recall(y, net.predict(x))   # malignant = class 1
     return results, matrix
 
 
@@ -50,7 +50,7 @@ def validation_scores(x, y, hidden_units, epochs):
         x_train, _, y_train, _ = train_test_split(x, y, test_size=TEST_SIZE, seed=seed)
         x_fit, x_val, y_fit, y_val = train_test_split(x_train, y_train, test_size=VALIDATION_SIZE, seed=seed)
         scaler = StandardScaler().fit(x_fit)
-        net = build_network(x.shape[1], hidden_units, epochs)
+        net = build_network(x.shape[1], hidden_units, epochs, seed)
         net.fit(scaler.transform(x_fit), y_fit)
         results, _ = evaluate_network(net, scaler.transform(x_val), y_val)
         scores.append(results)
@@ -79,7 +79,7 @@ def print_validation_table(table, label):
 def run_test_split(x, y, seed, epochs, verbose=False):
     x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=TEST_SIZE, seed=seed)
     scaler = StandardScaler().fit(x_train)
-    net = build_network(x.shape[1], HIDDEN_UNITS, epochs)
+    net = build_network(x.shape[1], HIDDEN_UNITS, epochs, seed)
     start = time.perf_counter()
     history = net.fit(scaler.transform(x_train), y_train, verbose=verbose)
     seconds = time.perf_counter() - start
@@ -115,7 +115,6 @@ def main():
     print(f"Data: {x.shape[0]} patients, {x.shape[1]} features, {int(np.sum(y == 1))} malignant, {int(np.sum(y == 0))} benign")
     print(f"Settings: Dense(30, {HIDDEN_UNITS}) Sigmoid Dense({HIDDEN_UNITS}, 1) Sigmoid | MSE | SGD | learning rate {LEARNING_RATE}"
           f" | batch size 1 | no shuffling | split seeds {SPLIT_SEEDS}")
-    print("Note: every run starts from the same initial weights because Dense uses a fixed seed (42)")
 
     print(f"\n=== Preliminary validation results: number of epochs, {HIDDEN_UNITS} hidden neurons (validation part of the training data only) ===")
     epochs_table = run_epochs_validation(x, y, HIDDEN_UNITS, EPOCH_OPTIONS)
