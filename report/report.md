@@ -103,7 +103,7 @@ We evaluated candidate datasets using a simple neural network: two layers of sig
 | Indian Liver Patient (ILPD) | below the most-common-class guess | rejected |
 | Pima Indians Diabetes | — | rejected: withdrawn from UCI |
 
-The top 3 features are mean concave points, worst concave points and worst perimeter. The final baseline experiment (see Experiments) used settings optimized using the validation data, so its values may differ slightly.
+The top 3 features are mean concave points, worst concave points and worst perimeter.
 
 WDBC was chosen because:
 
