@@ -2,7 +2,7 @@ import os
 import numpy as np
 import pytest
 
-from data_processing.data_loader import load_csv, load_wdbc
+from data_processing.data_loader import WDBC_FEATURE_NAMES, load_csv, load_wdbc, load_wdbc_clean, save_csv
 from nn.activations import Sigmoid
 from nn.layers import Dense
 from nn.losses import MSE
@@ -10,6 +10,7 @@ from nn.network import NeuralNetwork
 from nn.preprocessing import StandardScaler, train_test_split
 
 WDBC_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "wdbc.data")
+CLEAN_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "wdbc_clean.csv")
 
 
 def test_load_wdbc_shapes_and_counts():
@@ -79,3 +80,26 @@ def test_loader_output_works_with_existing_nn():
     preds = net.predict(scaler.transform(x_test))
     assert preds.shape == y_test.shape
     assert history["loss"][-1] < history["loss"][0]
+
+
+def test_save_csv_and_load_back_gives_same_arrays(tmp_path):
+    path = tmp_path / "small.csv"
+    x = np.array([[1.5, 2.25], [0.001189, 4254.0]])
+    y = np.array([[1.0], [0.0]])
+    save_csv(str(path), x, y, ["a", "b"], "label")
+    assert path.read_text(encoding="utf-8").splitlines()[0] == "a,b,label"
+    x_back, y_back = load_csv(str(path), n_fields=3, label_column=2, label_map={"1": 1.0, "0": 0.0},
+                              drop_columns=[], skip_header=True)
+    assert np.array_equal(x_back, x)
+    assert np.array_equal(y_back, y)
+
+
+def test_clean_csv_matches_raw_data():
+    with open(CLEAN_PATH, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    assert lines[0].split(",") == WDBC_FEATURE_NAMES + ["diagnosis"]
+    assert len(lines) == 570
+    x_raw, y_raw, _ = load_wdbc(WDBC_PATH)
+    x_clean, y_clean, _ = load_wdbc_clean(CLEAN_PATH)
+    assert np.array_equal(x_clean, x_raw)
+    assert np.array_equal(y_clean, y_raw)
