@@ -90,7 +90,7 @@ Each row corresponds to a patient. For each of the 10 measurements of the cell n
 
 ## 2.4 Why we chose this dataset
 
-We evaluated candidate datasets using a simple neural network: two layers of sigmoid neurons, mean squared error, per example gradient descent, learning rate 0.1, 200 epochs and five random 80/20 splits.
+We evaluated candidate datasets using a simple neural network: two layers of sigmoid neurons, mean squared error, per example gradient descent, learning rate 0.3, 200 epochs and five random 80/20 splits.
 
 **Table 3: Dataset selection results**
 

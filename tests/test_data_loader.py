@@ -74,8 +74,8 @@ def test_loader_output_works_with_existing_nn():
     x, y, _ = load_wdbc(WDBC_PATH)
     x_train, x_test, y_train, y_test = train_test_split(x, y, test_size=0.2, seed=1)
     scaler = StandardScaler().fit(x_train)
-    net = NeuralNetwork(layers=[Dense(30, 8, init="random"), Sigmoid(), Dense(8, 1, init="random"), Sigmoid()],
-                        loss=MSE(), learning_rate=0.1, batch_size=1, epochs=5, seed=1)
+    net = NeuralNetwork(layers=[Dense(30, 8, seed=1), Sigmoid(), Dense(8, 1, seed=2), Sigmoid()],
+                        loss=MSE(), learning_rate=0.2, batch_size=1, epochs=5, seed=1)
     history = net.fit(scaler.transform(x_train), y_train)
     preds = net.predict(scaler.transform(x_test))
     assert preds.shape == y_test.shape
