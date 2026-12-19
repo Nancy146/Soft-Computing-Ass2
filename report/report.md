@@ -20,11 +20,11 @@ The most severe error is a **false negative**, i.e., labeling a malignant mass a
 - **recall on the malignant class**, i.e. the percentage of correctly identified malignant tumors;
 - the **confusion matrix**.
 
-The system will need to do better than the “majority baseline” model which always answers “benign” (62.7%). The hybrid model is evaluated in the same way, and on the same data partitions, as the plain neural network of Part 1 (see [Section: Hybrid technique and evaluation]).
+The system will need to do better than the “majority baseline” model which always answers “benign” (60.9% on our test sets). The hybrid model is evaluated in the same way, and on the same data partitions, as the plain neural network of Part 1 (see Section 5).
 
 ## 1.5 Why this problem suits soft computing
 
-Neural networks learn by example, and here we cannot define precise rule based patterns to differentiate benign from malignant tissues. Ranges of measurement values for benign and malignant samples overlap (Figure 2), so no simple cut-off can be applied. Medical experts describe nuclei as ‘large’ or ‘irregular’, and we may model such descriptions using fuzzy sets. For the choice of hybrid technique refer to [Section: Hybrid technique].
+Neural networks learn by example, and here we cannot define precise rule based patterns to differentiate benign from malignant tissues. Ranges of measurement values for benign and malignant samples overlap (Figure 2), so no simple cut-off can be applied. Medical experts describe nuclei as ‘large’ or ‘irregular’, and we may model such descriptions using fuzzy sets. For the choice of hybrid technique refer to Section 3.
 
 ## 1.6 Scope and limitations
 
@@ -39,6 +39,8 @@ The dataset contains measurements on 569 patients, taken in the early 1990s, at 
 We use the **Breast Cancer Wisconsin (Diagnostic)** dataset (WDBC) from the UCI Machine Learning Repository.
 
 > Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
+>
+> Wolberg, W. H., Street, W. N., & Mangasarian, O. L. (1994). Machine learning techniques to diagnose breast cancer from fine-needle aspirates. *Cancer Letters*, 77, 163–171.
 
 Each row corresponds to a patient. For each of the 10 measurements of the cell nuclei in an FNA image (Table 1), 3 statistics were computed over all nuclei in the image: the **mean**, the **Standard Error (SE)** and the **"worst"** value, i.e. the mean of the three largest values. This gives 30 features per patient.
 
@@ -80,7 +82,7 @@ Each row corresponds to a patient. For each of the 10 measurements of the cell n
 
 ## 2.3 Exploratory analysis
 
-**Features in the dataset have extremely varying scales**: ‘worst area’ can be as high as 4254, while ‘fractal dimension SE’ never goes above 0.0298. The high scale features saturate the sigmoid activation function and learning stops: without scaling, the model reached only **61.4%** accuracy on the test set, compared with **95.6%** on the same split with scaling.
+**Features in the dataset have extremely varying scales**: ‘worst area’ can be as high as 4254, while ‘fractal dimension SE’ never goes above 0.0298. The high scale features saturate the sigmoid activation function and learning stops: without scaling, the model reached only **61.4%** accuracy on the test set (it predicted benign for every patient, so this equals the majority baseline of that split), compared with **95.6%** on the same split with scaling.
 
 **Certain features help differentiate the classes well; other features do not** (Figure 2). For example, ‘worst concave points’ averages 0.0744 for benign and 0.1822 for malignant patients, while ‘texture SE’ is 1.2204 and 1.2109. The developers of the dataset indicate that if all 30 features are utilized, it is possible to define a linear classifier that successfully separates the classes.
 
@@ -102,6 +104,8 @@ We evaluated candidate datasets using a simple neural network: two layers of sig
 | Heart Disease (Cleveland) | 70% ± 6.7 | rejected: noisy |
 | Indian Liver Patient (ILPD) | below the most-common-class guess | rejected |
 | Pima Indians Diabetes | — | rejected: withdrawn from UCI |
+
+*Note: the Heart Disease and ILPD rows come from an earlier run with learning rate 0.1 and an earlier version of the loss function (without the ½ factor), so they are not directly comparable with the WDBC rows, which use the final settings above.*
 
 The top 3 features are mean concave points, worst concave points and worst perimeter.
 
@@ -130,7 +134,7 @@ The neural network is implemented from scratch. The fuzzy stage uses Scikit-Fuzz
 
 - The decision depends on 30 numeric measurements that interact in ways that are hard to write as hand-made rules. A network learns this mapping from labelled examples.
 - It works: on five different train/test splits the network reaches 97.4% mean accuracy, against 60.9% for always predicting the majority class (benign).
-- It is fast. Training takes about 0.2 seconds per split, so the system can be re-trained and tested many times.
+- It is fast. Training takes about 0.1 seconds per split, so the system can be re-trained and tested many times.
 
 ## 3.3 Why fuzzy logic
 
@@ -248,6 +252,7 @@ The program `demo.py` prints every stage for one patient. For test patient 1 of 
 | Folder / file | Content |
 |---|---|
 | `nn/` | Part 1: layers, activations, loss, optimiser, network, metrics, scaler, save/load |
+| `data_processing/` | Loading the dataset, writing the clean CSV, exploratory charts |
 | `hybrid/wdbc_fuzzy.py` | Scikit-Fuzzy membership functions, the nine rules, Mamdani inference, centroid defuzzification and explanations |
 | `hybrid/hybrid_model.py` | `HybridModel`: runs the network, then the fuzzy system, and builds the explanation |
 | `experiments/baseline_wdbc.py` | Neural network validation, training, testing and save/load verification |
@@ -342,7 +347,21 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 # 6. System screenshots
 
-found it in results/screenshots
+*Figure 3: Baseline network and hybrid on the five test splits (mean accuracy and malignant recall).*
+
+![Test results](../results/screenshots/test_results.png)
+
+*Figure 4: `python demo.py --patient 1`, a benign patient explained step by step (the worked example of Section 4.3).*
+
+![Demo, patient 1](../results/screenshots/system_demo_patient1.png)
+
+*Figure 5: `python demo.py --patient 0`, a malignant patient the system misses (Section 5.5, point 3).*
+
+![Demo, patient 0](../results/screenshots/system_demo.png)
+
+*Figure 6: `python demo.py --list-errors`, the test patients of split 1 that the network gets wrong.*
+
+![Demo, list of errors](../results/screenshots/system_demo_list_errors.png)
 
 ---
 
@@ -365,6 +384,119 @@ For the experiments, check that we're not using test data when choosing the mode
 Finally, check the results against what's written in the report and see if there are any differences or things that don't seem right.
 
 Please run the tests too and give me the actual results, including any errors or unexpected behavior. Don't modify the code or adjust the results just to make them match the report.
+
+### Planning, data and testing prompts
+
+The following prompts document the AI-assisted work carried out during the project. We did not copy any answer directly: we checked every suggestion against our own code, data and results.
+
+**Prompt 1: Project planning**
+
+```
+We are a team of four building a hybrid soft computing system for a university project. The problem is to classify breast tumours as benign or malignant from 30 numeric cell measurements (Breast Cancer Wisconsin Diagnostic dataset, 569 patients).
+
+Requirements:
+1. A feed-forward neural network written from scratch in Python with numpy only. It must support defining the architecture, setting hyperparameters, training with forward propagation and backpropagation, evaluating, predicting, and saving the trained model to a file and loading it again.
+2. A hybrid system that combines this network with fuzzy logic (a fuzzy logic library is allowed for the fuzzy part only), integrated sequentially: the network's output is passed to a fuzzy rule base that produces the final decision.
+3. An evaluation that compares the network alone with the hybrid system.
+4. A report.
+
+Give us:
+- a step-by-step plan in this order: understand the problem; collect, analyse and prepare the data; design the network; train it; test it; design the fuzzy system (fuzzification, rule evaluation, aggregation, defuzzification); integrate the two; evaluate; write the report;
+- a split of the work into 4 roles, each with clear deliverables;
+- the main risks (for example, using test data to choose settings) and how to avoid them;
+- a folder structure for the code.
+
+Do not write any code.
+```
+
+**Prompt 2: Choosing and preparing the dataset**
+
+```
+Compare these candidate datasets for a binary medical classification project that uses a neural network written from scratch: Breast Cancer Wisconsin (Diagnostic) (UCI id 17), Heart Disease (Cleveland), Indian Liver Patient (ILPD) and Pima Indians Diabetes. For each one give the number of rows and features, the feature types, missing values, class balance, licence and availability, and how much preprocessing it needs.
+
+Then, for the Breast Cancer Wisconsin file wdbc.data (comma-separated, no header; column 1 = ID, column 2 = diagnosis M or B, columns 3 to 32 = 30 features: 10 measurements, each as mean, standard error and worst value), list the exact preparation steps:
+1. read the file;
+2. drop the ID column and map M to 1 and B to 0;
+3. check the shape (569, 30), the class counts (212 malignant, 357 benign), missing values and duplicate rows;
+4. save a clean CSV file with a header row;
+5. split the patients into 80% training and 20% test with a fixed random seed, and take 20% of the training part as a validation set;
+6. standardise each feature using the mean and standard deviation of the training part only.
+
+Explain why each step is needed and what goes wrong if it is skipped.
+```
+
+**Prompt 3: Exploring the data**
+
+```
+I have the cleaned Breast Cancer Wisconsin data as x (569 rows, 30 features) and y (569 labels, malignant = 1, benign = 0). Using Python with numpy and matplotlib, tell me which checks and charts to make before training a neural network, and what each one tells me:
+(a) a bar chart of the number of benign and malignant patients;
+(b) a 6 x 5 grid of histograms, one per feature, with benign and malignant patients overlaid;
+(c) the minimum and maximum of every feature, to see whether their scales differ;
+(d) the mean of each feature for each class, to find the features that separate the classes best;
+(e) rows where the concavity features are 0, and whether these are missing values or real measurements.
+For each result, explain what it means for scaling the inputs of the network and for choosing the inputs of a fuzzy rule base.
+```
+
+**Prompt 4: Implementing the neural network**
+
+```
+Implement a feed-forward neural network from scratch in Python using only numpy, with small classes (layer, activation, loss, optimiser, network), following these steps:
+
+1. Design: input layer of 30 features, one hidden layer of 8 sigmoid neurons, one sigmoid output neuron. Treat the bias as a weight from an extra input x0 = 1. Initialise the weights randomly with small values.
+2. Forward propagation: each neuron computes net = sum of (weight * input) + bias, and outputs a = sigmoid(net) = 1 / (1 + e^(-net)).
+3. Error: E = 1/2 * sum of (target - output)^2.
+4. Backpropagation:
+   - output neuron delta: delta_k = (a_k - y_k) * a_k * (1 - a_k);
+   - hidden neuron delta: delta_j = (sum over k of delta_k * w_kj) * a_j * (1 - a_j);
+   - weight update: w = w - learning_rate * delta * (input to that weight), with learning rate 0.3.
+5. Training: loop over the epochs, or stop early when the average error reaches an acceptable value. Update after every single example (stochastic backpropagation), with an option to update after a batch of examples instead. Print the average loss after each epoch.
+6. Evaluation and prediction: compute the average loss and the accuracy on a data set; predict the class of new examples (class 1 if the output is at least 0.5).
+7. Saving and loading: save the architecture, hyperparameters, weights and biases to a JSON file and load them back.
+
+Before the full code, check the backpropagation by hand on this example and show every intermediate value: 2 inputs, 2 hidden sigmoid neurons, 1 sigmoid output; x1 = 0, x2 = 1, target y = 0, x0 = 1; hidden weights (bias, x1, x2) are [0.3, -0.9, 1] for neuron 1 and [-1.2, 1, 1] for neuron 2; output weights [1, 0.8], no output bias; learning rate 0.3. The output should be about 0.759, the output delta about 0.139, and the updated output weights about 0.967 and 0.78.
+```
+
+**Prompt 5: Designing the experiments**
+
+```
+Design the experiment that compares (A) our neural network alone with (B) our hybrid system (network score -> fuzzy rules -> risk from 0 to 100, malignant if the risk is at least 50) on the Breast Cancer Wisconsin data.
+
+Requirements:
+- 5 random 80/20 train/test splits, with seeds 1 to 5;
+- in each split, choose the number of epochs from {5, 10, 25, 50, 100, 200} and the hidden-layer size from {2, 4, 8, 16, 32} using only a validation set taken from the training part;
+- fit the scaler and build the fuzzy sets from the training data only;
+- use the test set only once, at the end.
+
+Report for every split, and as mean ± standard deviation: accuracy, recall on the malignant class, the confusion matrix, the number of decisions the hybrid changes, and the accuracy of always predicting the most common class. Also define a "review band", fixed before looking at any test result (network score in [0.4, 0.6) or hybrid risk in [40, 60)), and count how many errors fall inside it.
+
+List every place where test data could leak into our choices, and explain how to present the results honestly if the hybrid does not improve the accuracy.
+```
+
+**Prompt 6: Testing the system**
+
+```
+List the pytest unit tests we need for a neural network written from scratch with numpy and a fuzzy rule system. For each test give the input and the expected output, then the code. Cover:
+1. the data loader: shape (569, 30), class counts 212 and 357, and rejecting a row with an unknown label, the wrong number of fields or a non-numeric value; the clean CSV file contains exactly the same values as the raw file;
+2. the scaler applies the training mean and standard deviation to new data;
+3. the sizes of the train/test split;
+4. one backpropagation step reproduces this hand calculation: x1 = 0, x2 = 1, target 0, bias input x0 = 1, hidden weights [0.3, -0.9, 1] and [-1.2, 1, 1], output weights [1, 0.8], sigmoid activations, learning rate 0.3, giving output 0.759, output delta 0.139 and new output weights 0.967 and 0.78;
+5. a numerical gradient check of backpropagation;
+6. training on XOR reaches 100% accuracy;
+7. training stops early when the error reaches an acceptable value;
+8. saving and loading the model gives identical predictions;
+9. choosing the number of epochs picks the lowest mean validation loss;
+10. the fuzzy operators: AND = min, OR = max, NOT = 1 - x; and a washing-machine example with dirt = 60 and fabric = 25 (dirt sets small (0, 0, 20, 40), medium (20, 40, 60, 80), large (60, 80, 100, 100); fabric sets soft, ordinary and stiff with the same points; five triangular wash-time sets on 0 to 60 minutes: (0, 0, 15), (0, 15, 30), (15, 30, 45), (30, 45, 60), (45, 60, 60)), where the centroid output must be 19.34 and the mean of maximum 15.
+```
+
+### Auditing and fixing the repository
+
+Tool: Claude Code (in VS Code). We used it to audit the finished project, reproduce every number in the report, and correct outdated documentation. Every change was reviewed before it was committed. Example prompts:
+
+- "pull the last version of the github and audit the whole project then tell me if anything needs to change"
+- "make all the fixes required then tell me what you made so i can revise them"
+- "is it okay that i used all 30 features of the data set and should i do feature engineering"
+
+What we checked or changed: the defuzzification description now matches the code (centroid), the worked example now uses the real output (risk 24.1), the missing dependencies were added to requirements.txt, the result files were regenerated, and the outdated demo screenshots were retaken.
 
 ## A.3 Team contribution
 

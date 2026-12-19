@@ -2,7 +2,7 @@
 
 ## What it does
 A sequential pipeline, **NN -> fuzzy** (Part 2 of the assignment, "Neuro-Fuzzy, Sequential"). The assignment allows any
-library for the fuzzy part, so the fuzzy logic uses **scikit-fuzzy** (`pip install scikit-fuzzy`). The neural network
+library for the fuzzy part, so the fuzzy logic uses **scikit-fuzzy** (installed with `pip install -r requirements.txt`). The neural network
 itself is the team's own from-scratch code (no library).
 
 ```
@@ -10,7 +10,6 @@ itself is the team's own from-scratch code (no library).
 mean concave points, worst concave points, worst perimeter (raw) --------+--> fuzzy rules --> risk (0..100) --> benign / malignant
 ```
 
-<<<<<<< HEAD
 ## Files
 | File | What it holds |
 |---|---|
@@ -26,17 +25,6 @@ mean concave points, worst concave points, worst perimeter (raw) --------+--> fu
 | Rules | `ctrl.Rule(a & b, c)`: `&` = AND (min), `|` = OR (max), `~` = NOT (1 - x) |
 | Clipping + aggregation | `ctrl.ControlSystem`: each output set is cut at its rule strength, all are combined with max |
 | Defuzzification | `defuzzify_method="centroid"` (centre of gravity of the aggregated shape) |
-=======
-## Files (and where each idea comes from in the course)
-| File | What it holds |
-|---|---|
-| `membership.py` | `FuzzySet`: triangular / trapezoidal sets and shoulders, membership by line equations, centroid = average of the defining points |
-| `rules.py` | `Is`, `And` (min), `Or` (max), `Not` (1 - x), `Rule` |
-| `defuzzify.py` | weighted average (used), centroid and mean of maximum (available) |
-| `fuzzy_system.py` | Mamdani pipeline: fuzzify -> evaluate rules -> aggregate with max -> defuzzify |
-| `wdbc_fuzzy.py` | the WDBC-specific design: variables, fuzzy sets, the 9 rules |
-| `hybrid_model.py` | `HybridModel`: raw rows in, risk / decision / explanation out |
->>>>>>> c00141569e06091c00b6b9d27650e010754636cb
 
 ## Design decisions
 Chosen by you: sequential NN -> fuzzy; the rules use the NN score plus the team's top 3 features (mean concave points,
@@ -66,8 +54,8 @@ hybrid.explain(x_raw[0])     # NN score, fuzzy degrees, fired rules, risk, decis
 
 ## Result (5 random 80/20 splits, same data and network as the baseline)
 Accuracy 97.37% +- 1.84 for both; malignant recall 94.91% +- 4.25 for both; the hybrid changed 0 decisions.
-The network's mistakes are mostly malignant tumours that look benign on all three features, so rules built on those
-features cannot rescue them. The hybrid keeps the baseline's accuracy and adds an interpretable risk level with an explanation.
+Most of the network's missed cancers look "medium" on the three features (only 2 of the 11 look benign on all three),
+and none looks high on all three, so the disagreement rules, which need all three features to be high, do not fire. The hybrid keeps the baseline's accuracy and adds an interpretable risk level with an explanation.
 
 ## Limits
 - no accuracy gain over the plain NN on this dataset with these three features;
