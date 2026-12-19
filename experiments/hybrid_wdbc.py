@@ -1,10 +1,4 @@
-"""Baseline NN vs hybrid (NN -> fuzzy) on the same 5 test splits as experiments/baseline_wdbc.py.
 
-Run from the project root:   python -m experiments.hybrid_wdbc
-
-Same data, same splits, same epochs rule, same network for both systems. The hybrid only adds the fuzzy stage,
-whose sets are built from each split's training data. The test data is used once, for the final numbers.
-"""
 import json
 import os
 import time
@@ -18,9 +12,8 @@ from hybrid.hybrid_model import HybridModel
 from nn.metrics import confusion_matrix
 from nn.preprocessing import train_test_split
 
-# "suspicious" review bands, fixed in advance (before looking at any test result)
-NN_BAND = (0.4, 0.6)       # network score
-RISK_BAND = (40.0, 60.0)   # hybrid risk
+NN_BAND = (0.4, 0.6)       
+RISK_BAND = (40.0, 60.0)   
 
 
 def scores_for(y, pred_labels):
