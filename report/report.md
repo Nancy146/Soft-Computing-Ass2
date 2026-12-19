@@ -388,18 +388,8 @@ selected features ----------------------------------+--> fuzzy rules --> risk + 
 **Expected benefits.** We expected the neural network to provide the predictive ability, because it can learn from labelled examples patterns that are hard to write as rules. We expected the fuzzy system to provide interpretability, because its rules and membership degrees show why a decision was made. Our aim was a system whose decisions are easier to understand and check than those of a neural network alone.
 
 ## A.2 Where and how we used AI
-Tool: Claude
-prompt: I want to make sure the project is working correctly and that everything matches the assignment requirements. Use the code that's already in the repo and don't change anything.
 
-Run the project and try the different parts, including the baseline and hybrid models, and check if the results make sense.
-
-I also want to check the fuzzy system with different inputs, not just normal cases, and see if it handles them correctly. Try the demo as well and check if saving and loading the model affects the predictions in any way.
-
-For the experiments, check that we're not using test data when choosing the model settings, and compare the baseline and hybrid results across the 5 splits.
-
-Finally, check the results against what's written in the report and see if there are any differences or things that don't seem right.
-
-Please run the tests too and give me the actual results, including any errors or unexpected behavior. Don't modify the code or adjust the results just to make them match the report.
+tools : Claude , GPT
 
 ### Prompts used during implementation
 
@@ -630,6 +620,18 @@ Report for every split, and as mean ± standard deviation: accuracy, recall on t
 
 List every place where test data could leak into our choices, and explain how to present the results honestly if the hybrid does not improve the accuracy.
 ```
+Tool: Claude
+prompt: I want to make sure the project is working correctly and that everything matches the assignment requirements. Use the code that's already in the repo and don't change anything.
+
+Run the project and try the different parts, including the baseline and hybrid models, and check if the results make sense.
+
+I also want to check the fuzzy system with different inputs, not just normal cases, and see if it handles them correctly. Try the demo as well and check if saving and loading the model affects the predictions in any way.
+
+For the experiments, check that we're not using test data when choosing the model settings, and compare the baseline and hybrid results across the 5 splits.
+
+Finally, check the results against what's written in the report and see if there are any differences or things that don't seem right.
+
+Please run the tests too and give me the actual results, including any errors or unexpected behavior. Don't modify the code or adjust the results just to make them match the report.  
 
 **Prompt 6: Testing the system**
 
@@ -647,18 +649,3 @@ List the pytest unit tests we need for a neural network written from scratch wit
 10. the fuzzy operators: AND = min, OR = max, NOT = 1 - x; and a washing-machine example with dirt = 60 and fabric = 25 (dirt sets small (0, 0, 20, 40), medium (20, 40, 60, 80), large (60, 80, 100, 100); fabric sets soft, ordinary and stiff with the same points; five triangular wash-time sets on 0 to 60 minutes: (0, 0, 15), (0, 15, 30), (15, 30, 45), (30, 45, 60), (45, 60, 60)), where the centroid output must be 19.34 and the mean of maximum 15.
 ```
 
-### Auditing and fixing the repository
-
-Tool: Claude Code (in VS Code). We used it to audit the finished project, reproduce every number in the report, and correct outdated documentation. Every change was reviewed before it was committed. Example prompts:
-
-- "pull the last version of the github and audit the whole project then tell me if anything needs to change"
-- "make all the fixes required then tell me what you made so i can revise them"
-- "is it okay that i used all 30 features of the data set and should i do feature engineering"
-
-What we checked or changed: the defuzzification description now matches the code (centroid), the worked example now uses the real output (risk 24.1), the missing dependencies were added to requirements.txt, the result files were regenerated, and the outdated demo screenshots were retaken.
-
-## A.3 Team contribution
-
-| Member | ID | Parts they implemented and can explain |
-|---|---|---|
-| | | |
