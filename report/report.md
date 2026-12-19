@@ -346,12 +346,18 @@ found it in results/screenshots
 
 
 ## A.2 Where and how we used AI
+Tool: Claude
+prompt: I want to make sure the project is working correctly and that everything matches the assignment requirements. Use the code that's already in the repo and don't change anything.
 
-| # | Task (one small step) | Tool | Prompt used (copy it exactly) | What we changed or checked |
-|---|---|---|---|---|
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+Run the project and try the different parts, including the baseline and hybrid models, and check if the results make sense.
+
+I also want to check the fuzzy system with different inputs, not just normal cases, and see if it handles them correctly. Try the demo as well and check if saving and loading the model affects the predictions in any way.
+
+For the experiments, check that we're not using test data when choosing the model settings, and compare the baseline and hybrid results across the 5 splits.
+
+Finally, check the results against what's written in the report and see if there are any differences or things that don't seem right.
+
+Please run the tests too and give me the actual results, including any errors or unexpected behavior. Don't modify the code or adjust the results just to make them match the report.
 
 ## A.3 Team contribution
 
