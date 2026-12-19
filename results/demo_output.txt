@@ -2,7 +2,7 @@ REAL MODEL DEMONSTRATION — WDBC split seed 1
 Architecture: Dense(30, 8) -> Sigmoid -> Dense(8, 1) -> Sigmoid
 Selected epochs: 10
 Input sample: first test row (actual diagnosis: malignant)
-NN malignancy score: 0.067532
+NN malignancy score: 0.067216
 
 Fuzzified memberships:
   nn: low=1.0000, medium=0.0000, high=0.0000
