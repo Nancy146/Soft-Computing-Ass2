@@ -1,0 +1,23 @@
+REAL MODEL DEMONSTRATION — WDBC split seed 1
+Architecture: Dense(30, 8) -> Sigmoid -> Dense(8, 1) -> Sigmoid
+Selected epochs: 10
+Input sample: first test row (actual diagnosis: malignant)
+NN malignancy score: 0.067216
+
+Fuzzified memberships:
+  nn: low=1.0000, medium=0.0000, high=0.0000
+  mc: low=0.1272, medium=0.8728, high=0.0000
+  wc: low=0.0000, medium=0.8082, high=0.1918
+  wp: low=0.0237, medium=0.9763, high=0.0000
+
+Fired rules:
+  IF nn is low THEN output is low  [strength=1.0000]
+
+Output strengths:
+  very low: 0.0000
+  low: 1.0000
+  medium: 0.0000
+  high: 0.0000
+  very high: 0.0000
+Defuzzified risk: 25.0000 / 100
+Decision: benign

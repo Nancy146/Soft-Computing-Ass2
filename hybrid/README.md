@@ -10,6 +10,7 @@ itself is the team's own from-scratch code (no library).
 mean concave points, worst concave points, worst perimeter (raw) --------+--> fuzzy rules --> risk (0..100) --> benign / malignant
 ```
 
+<<<<<<< HEAD
 ## Files
 | File | What it holds |
 |---|---|
@@ -25,6 +26,17 @@ mean concave points, worst concave points, worst perimeter (raw) --------+--> fu
 | Rules | `ctrl.Rule(a & b, c)`: `&` = AND (min), `|` = OR (max), `~` = NOT (1 - x) |
 | Clipping + aggregation | `ctrl.ControlSystem`: each output set is cut at its rule strength, all are combined with max |
 | Defuzzification | `defuzzify_method="centroid"` (centre of gravity of the aggregated shape) |
+=======
+## Files (and where each idea comes from in the course)
+| File | What it holds |
+|---|---|
+| `membership.py` | `FuzzySet`: triangular / trapezoidal sets and shoulders, membership by line equations, centroid = average of the defining points |
+| `rules.py` | `Is`, `And` (min), `Or` (max), `Not` (1 - x), `Rule` |
+| `defuzzify.py` | weighted average (used), centroid and mean of maximum (available) |
+| `fuzzy_system.py` | Mamdani pipeline: fuzzify -> evaluate rules -> aggregate with max -> defuzzify |
+| `wdbc_fuzzy.py` | the WDBC-specific design: variables, fuzzy sets, the 9 rules |
+| `hybrid_model.py` | `HybridModel`: raw rows in, risk / decision / explanation out |
+>>>>>>> c00141569e06091c00b6b9d27650e010754636cb
 
 ## Design decisions
 Chosen by you: sequential NN -> fuzzy; the rules use the NN score plus the team's top 3 features (mean concave points,

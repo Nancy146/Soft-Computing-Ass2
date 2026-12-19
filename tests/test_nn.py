@@ -1,7 +1,7 @@
 import numpy as np
 from nn.activations import ReLU, Sigmoid, Tanh
 from nn.layers import Dense
-from nn.losses import BinaryCrossEntropy, MSE
+from nn.losses import MSE
 from nn.network import NeuralNetwork
 
 
@@ -44,7 +44,7 @@ def test_gradient_check():
     x = rng.normal(size=(5, 4))
     y = rng.normal(size=(5, 2))
     net = NeuralNetwork(
-        layers=[Dense(4, 6, init="xavier"), Tanh(), Dense(6, 2, init="xavier")],
+        layers=[Dense(4, 6, seed=1), Tanh(), Dense(6, 2, seed=2)],
         loss=MSE(),
     )
     err = numerical_gradient_check(net, x, y)
@@ -57,15 +57,15 @@ def test_xor():
 
     net = NeuralNetwork(
         layers=[
-            Dense(2, 8, init="xavier"),
-            Tanh(),
-            Dense(8, 1, init="xavier"),
+            Dense(2, 8, seed=1),
+            Sigmoid(),
+            Dense(8, 1, seed=2),
             Sigmoid(),
         ],
-        loss=BinaryCrossEntropy(),
-        learning_rate=0.5,
-        batch_size=4,
-        epochs=2000,
+        loss=MSE(),
+        learning_rate=1.0,
+        batch_size=1,
+        epochs=3000,
         shuffle=False,
         seed=42,
     )
@@ -78,7 +78,7 @@ def test_xor():
 def test_save_and_load(tmp_path):
     x = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]])
     net = NeuralNetwork(
-        layers=[Dense(2, 4, init="he"), ReLU(), Dense(4, 1, init="xavier")],
+        layers=[Dense(2, 4, seed=1), ReLU(), Dense(4, 1, seed=2)],
         loss=MSE(),
         learning_rate=0.05,
         batch_size=2,
