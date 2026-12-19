@@ -34,25 +34,25 @@ Patient 2: test row 13  [clear malignant (highest network score among malignant 
 
 Patient 3: test row 63  [uncertain (network score closest to 0.5)]
   true diagnosis      : benign
-  step 1  network     : score = 0.457
+  step 1  network     : score = 0.455
   step 2  fuzzification (only the sets with degree > 0)
-            nn  = 0.457  -> low 0.17, medium 0.83
+            nn  = 0.455  -> low 0.18, medium 0.82
             mc  = 0.0388  -> low 0.50, medium 0.50   (mean concave points)
             wc  = 0.1308  -> medium 0.94, high 0.06   (worst concave points)
             wp  = 110.2000  -> low 0.03, medium 0.97   (worst perimeter)
   step 3  rules that fired (strength: rule)
-            0.17: IF nn is low THEN risk is low
-            0.83: IF nn is medium THEN risk is medium
+            0.18: IF nn is low THEN risk is low
+            0.82: IF nn is medium THEN risk is medium
   step 4  aggregation (each risk set keeps the strongest rule pointing at it)
-            low 0.17, medium 0.83
-  step 5  defuzzification (centroid of the combined shape): risk = 44.6
+            low 0.18, medium 0.82
+  step 5  defuzzification (centroid of the combined shape): risk = 44.5
   decision: risk < 50 -> benign  (correct)
 
 Patient 4: test row 0  [missed malignant (first truly malignant patient called benign)]
   true diagnosis      : malignant
-  step 1  network     : score = 0.068
+  step 1  network     : score = 0.067
   step 2  fuzzification (only the sets with degree > 0)
-            nn  = 0.068  -> low 1.00
+            nn  = 0.067  -> low 1.00
             mc  = 0.0507  -> low 0.13, medium 0.87   (mean concave points)
             wc  = 0.1383  -> medium 0.81, high 0.19   (worst concave points)
             wp  = 110.3000  -> low 0.02, medium 0.98   (worst perimeter)
@@ -77,5 +77,5 @@ Patient 5: test row 93  [false alarm (first truly benign patient called malignan
             0.19: IF nn is high AND NOT any feature is high THEN risk is medium
   step 4  aggregation (each risk set keeps the strongest rule pointing at it)
             medium 0.81, high 0.19
-  step 5  defuzzification (centroid of the combined shape): risk = 55.7
+  step 5  defuzzification (centroid of the combined shape): risk = 55.8
   decision: risk >= 50 -> malignant  (WRONG)

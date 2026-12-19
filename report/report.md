@@ -10,7 +10,7 @@ Breast cancer is very common among women, and early detection of cancer increase
 
 ## 1.3 What the system does
 
-The system takes **30 numeric measurements** of the cell nuclei in one FNA image and outputs a value between 0 and 1, the network's estimate that the mass is malignant (malignant if the value is at least 0.5). It is **decision support**: a second opinion for the specialist, not a replacement for one.
+The system takes **30 numeric measurements** of the cell nuclei in one FNA image and outputs a value between 0 and 1, the network's estimate that the mass is malignant (malignant if the value is at least 0.5). In the final hybrid system (Section 3), this value is passed to a fuzzy rule base, which outputs a **risk from 0 to 100** (malignant if the risk is at least 50) together with the rules that fired. It is **decision support**: a second opinion for the specialist, not a replacement for one.
 
 ## 1.4 Success criteria
 
@@ -20,11 +20,11 @@ The most severe error is a **false negative**, i.e., labeling a malignant mass a
 - **recall on the malignant class**, i.e. the percentage of correctly identified malignant tumors;
 - the **confusion matrix**.
 
-The system will need to do better than the “majority baseline” model which always answers “benign” (62.7%). The hybrid model is evaluated in the same way, and on the same data partitions, as the plain neural network of Part 1 (see [Section: Hybrid technique and evaluation]).
+The system will need to do better than the “majority baseline” model which always answers “benign” (60.9% on our test sets). The hybrid model is evaluated in the same way, and on the same data partitions, as the plain neural network of Part 1 (see Section 5).
 
 ## 1.5 Why this problem suits soft computing
 
-Neural networks learn by example, and here we cannot define precise rule based patterns to differentiate benign from malignant tissues. Ranges of measurement values for benign and malignant samples overlap (Figure 2), so no simple cut-off can be applied. Medical experts describe nuclei as ‘large’ or ‘irregular’, and we may model such descriptions using fuzzy sets. For the choice of hybrid technique refer to [Section: Hybrid technique].
+Neural networks learn by example, and here we cannot define precise rule based patterns to differentiate benign from malignant tissues. Ranges of measurement values for benign and malignant samples overlap (Figure 2), so no simple cut-off can be applied. Medical experts describe nuclei as ‘large’ or ‘irregular’, and we may model such descriptions using fuzzy sets. For the choice of hybrid technique refer to Section 3.
 
 ## 1.6 Scope and limitations
 
@@ -39,6 +39,8 @@ The dataset contains measurements on 569 patients, taken in the early 1990s, at 
 We use the **Breast Cancer Wisconsin (Diagnostic)** dataset (WDBC) from the UCI Machine Learning Repository.
 
 > Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B
+>
+> Wolberg, W. H., Street, W. N., & Mangasarian, O. L. (1994). Machine learning techniques to diagnose breast cancer from fine-needle aspirates. *Cancer Letters*, 77, 163–171.
 
 Each row corresponds to a patient. For each of the 10 measurements of the cell nuclei in an FNA image (Table 1), 3 statistics were computed over all nuclei in the image: the **mean**, the **Standard Error (SE)** and the **"worst"** value, i.e. the mean of the three largest values. This gives 30 features per patient.
 
@@ -80,7 +82,7 @@ Each row corresponds to a patient. For each of the 10 measurements of the cell n
 
 ## 2.3 Exploratory analysis
 
-**Features in the dataset have extremely varying scales**: ‘worst area’ can be as high as 4254, while ‘fractal dimension SE’ never goes above 0.0298. The high scale features saturate the sigmoid activation function and learning stops: without scaling, the model reached only **61.4%** accuracy on the test set, compared with **95.6%** on the same split with scaling.
+**Features in the dataset have extremely varying scales**: ‘worst area’ can be as high as 4254, while ‘fractal dimension SE’ never goes above 0.0298. The high scale features saturate the sigmoid activation function and learning stops: without scaling, the model reached only **61.4%** accuracy on the test set (it predicted benign for every patient, so this equals the majority baseline of that split), compared with **95.6%** on the same split with scaling.
 
 **Certain features help differentiate the classes well; other features do not** (Figure 2). For example, ‘worst concave points’ averages 0.0744 for benign and 0.1822 for malignant patients, while ‘texture SE’ is 1.2204 and 1.2109. The developers of the dataset indicate that if all 30 features are utilized, it is possible to define a linear classifier that successfully separates the classes.
 
@@ -102,6 +104,8 @@ We evaluated candidate datasets using a simple neural network: two layers of sig
 | Heart Disease (Cleveland) | 70% ± 6.7 | rejected: noisy |
 | Indian Liver Patient (ILPD) | below the most-common-class guess | rejected |
 | Pima Indians Diabetes | — | rejected: withdrawn from UCI |
+
+*Note: the Heart Disease and ILPD rows come from an earlier run with learning rate 0.1 and an earlier version of the loss function (without the ½ factor), so they are not directly comparable with the WDBC rows, which use the final settings above.*
 
 The top 3 features are mean concave points, worst concave points and worst perimeter.
 
@@ -128,7 +132,7 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 
 - The decision depends on 30 numeric measurements that interact in ways that are hard to write as hand-made rules. A network learns this mapping from labelled examples.
 - It works: on five different train/test splits the network reaches 97.4% mean accuracy, against 60.9% for always predicting the majority class (benign).
-- It is fast. Training takes about 0.2 seconds per split, so the system can be re-trained and tested many times.
+- It is fast. Training takes about 0.1 seconds per split, so the system can be re-trained and tested many times.
 
 ## 3.3 Why fuzzy logic
 
@@ -136,7 +140,7 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 - **A neural network is a black box.** It returns one number, and nobody can say why. A fuzzy rule base is readable: each rule is an "IF … THEN …" sentence that a clinician can check, and the system can list which rules fired for a given patient.
 - **The fuzzy layer adds a second opinion.** It looks at three raw features (mean concave points, worst concave points, worst perimeter) that separate the two classes. In Section 2.3, for example, worst concave points averages 0.0744 for benign and 0.1822 for malignant patients. If the network and these features disagree, the rules lower the confidence and push the risk towards the middle. We picked these three because they separate benign from malignant patients better than any other feature: the gap between the benign and malignant averages is 1.64 (worst concave points), 1.62 (worst perimeter) and 1.61 (mean concave points) standard deviations.
 
-## 3.3 Why not either technique alone
+## 3.4 Why not either technique alone
 
 | Option | Problem |
 |---|---|
@@ -144,11 +148,11 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 | Fuzzy logic only | We would have to design memberships and rules by hand for all 30 features, and nothing would be learned from the data. |
 | Neuro-fuzzy (ours) | The network does the learning; the fuzzy layer makes the final decision readable and flags disagreement. |
 
-## 3.4 Why sequential integration
+## 3.5 Why sequential integration
 
 The network is the main predictor, and the fuzzy system post-processes its output. One stage feeds the next in a straight pipeline, so each stage can be tested separately (the network alone is our baseline) and the hybrid can be compared fairly against it.
 
-## 3.5 What we expect, and what we do not
+## 3.6 What we expect, and what we do not
 
 The first three rules map the network score straight to a risk level (low → low, medium → medium, high → high). Because of this, the fuzzy layer is not expected to change many decisions; it is expected to make them **explainable** and to **move uncertain cases towards the middle** so they can be flagged for review. We therefore evaluate it on both accuracy and the review-band measure in Section 5, and we report honestly where it does and does not help.
 
@@ -183,7 +187,7 @@ The first three rules map the network score straight to a risk level (low → lo
  |  2. Rule evaluation -> 9 IF-THEN rules (AND=min, OR=max,  |
  |                        NOT=1-x)                           |
  |  3. Aggregation     -> strength per risk level (max)      |
- |  4. Defuzzification -> weighted average -> risk 0..100    |
+ |  4. Defuzzification -> centroid -> risk 0..100            |
  +-----------------------------------------------------------+
         |  risk r
         v
@@ -221,11 +225,11 @@ The first three rules map the network score straight to a risk level (low → lo
 
 **Rule evaluation and aggregation.** AND uses the minimum, OR the maximum, and NOT is 1 − x, as in Lab 4. The strength of a rule is the strength of its antecedent. When several rules give the same risk level, the strongest one is kept (like "R2 or R6" in the Lab 4 washing-machine example).
 
-**Defuzzification.** We use the weighted-average method from Lecture 11 and Lab 4: each output set is represented by its centroid (the mean of its defining points), weighted by its strength:
+**Defuzzification.** The fuzzy part is built with the scikit-fuzzy library (the assignment allows a library for the fuzzy part only). Each output set is clipped at the strength of its rule, the clipped sets are combined with max, and the risk is the **centroid** (centre of gravity) of the combined shape:
 
-`risk = sum(strength_i * centroid_i) / sum(strength_i)`
+`risk = ∫ x·μ(x) dx / ∫ μ(x) dx`, taken over the risk axis from 0 to 100, where μ(x) is the height of the combined shape at x.
 
-The centroids are very low 8.3, low 25, medium 50, high 75, very high 91.7. The final label is malignant when the risk is at least 50.
+The final label is malignant when the risk is at least 50.
 
 ## 4.3 Worked example
 
@@ -235,19 +239,19 @@ The program `demo.py` prints every stage for one patient. For test patient 1 of 
 - Worst perimeter is 103.7, which is low with membership 0.30 and medium with membership 0.70. The other two features are low with membership 1.00.
 - Rule 1 fires with strength 1.00. Rule 4 fires with strength min(1.00, min(1.00, 0.30, 1.00)) = 0.30.
 - Output strengths: very low 0.30, low 1.00.
-- Risk = (0.30 × 8.33 + 1.00 × 25) / (0.30 + 1.00) = **21.2**, which is below 50, so the decision is **benign**. The true diagnosis is benign.
+- The *very low* set is clipped at 0.30 and the *low* set at 1.00; the centroid of the combined shape gives risk = **24.1**, which is below 50, so the decision is **benign**. The true diagnosis is benign.
 
 ## 4.4 Code structure
 
 | Folder / file | Content |
 |---|---|
 | `nn/` | Part 1: layers, activations, loss, optimiser, network, metrics, scaler, save/load |
-| `hybrid/membership.py`, `rules.py`, `fuzzy_system.py`, `defuzzify.py` | Generic fuzzy engine (sets, AND/OR/NOT rules, inference, three defuzzification methods) |
-| `hybrid/wdbc_fuzzy.py` | The WDBC fuzzy variables and the nine rules |
+| `data_processing/` | Loading the dataset, writing the clean CSV, exploratory charts |
+| `hybrid/wdbc_fuzzy.py` | The fuzzy system (scikit-fuzzy): variables, fuzzy sets, the nine rules, risk and explanation |
 | `hybrid/hybrid_model.py` | `HybridModel`: runs the network, then the fuzzy system, and builds the explanation |
 | `experiments/` | Baseline and hybrid experiments |
 | `demo.py` | Prints the full explanation for a chosen patient |
-| `tests/` | 67 automated tests |
+| `tests/` | 55 automated tests |
 
 ---
 
@@ -325,7 +329,7 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 ## 5.5 Discussion
 
-1. **Accuracy and recall did not improve.** The hybrid reproduces the network's decisions. This is what the rule base predicts (Section 3.5): rules 1 to 3 pass the network's verdict through, and the extra rules only change the risk by a few points around the 50 threshold.
+1. **Accuracy and recall did not improve.** The hybrid reproduces the network's decisions. This is what the rule base predicts (Section 3.6): rules 1 to 3 pass the network's verdict through, and the extra rules only change the risk by a few points around the 50 threshold.
 2. **The hybrid adds explanation.** For every patient the system lists the rules that fired and the membership values behind them (Section 6). The network alone cannot do this.
 3. **The review band is useful but not complete.** The bands flag only 8 patients, and 5 of the 15 errors are among them. The other 10 errors are confident mistakes: for example, test patient 0 of split 1 is malignant, but the network score is 0.0672 and all three features are only "medium", so no disagreement rule fires and the risk is 25.0 (benign).
 4. **Limitation and possible improvement.** The disagreement rules (8 and 9) fire only when the features are *high*. Cases like patient 0, where the network says "low" and the features are "medium", are not covered. A rule for this case, and tuning the fuzzy sets with a genetic algorithm, are natural next steps. Any such change should be chosen on validation data and then tested once on the test splits, to avoid tuning to the test set.
@@ -335,7 +339,21 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 # 6. System screenshots
 
-found it in results/screenshots
+*Figure 3: Baseline network and hybrid on the five test splits (mean accuracy and malignant recall).*
+
+![Test results](../results/screenshots/test_results.png)
+
+*Figure 4: `python demo.py --patient 1`, a benign patient explained step by step (the worked example of Section 4.3).*
+
+![Demo, patient 1](../results/screenshots/system_demo_patient1.png)
+
+*Figure 5: `python demo.py`, test patient 0, a malignant patient the system misses (Section 5.5, point 3).*
+
+![Demo, patient 0](../results/screenshots/system_demo_.png)
+
+*Figure 6: `python demo.py --list-errors`, the test patients of split 1 that the network gets wrong.*
+
+![Demo, list of errors](../results/screenshots/system_demo_list_errors.png)
 
 ---
 
