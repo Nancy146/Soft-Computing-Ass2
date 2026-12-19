@@ -387,7 +387,7 @@ Please run the tests too and give me the actual results, including any errors or
 
 ### Planning, data and testing prompts
 
-We ran each of the following prompts with ChatGPT and other AI tools and compared their answers. We did not copy any answer directly: we checked every suggestion against our own code, data and results.
+The following prompts document the AI-assisted work carried out during the project. We did not copy any answer directly: we checked every suggestion against our own code, data and results.
 
 **Prompt 1: Project planning**
 
