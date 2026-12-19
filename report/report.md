@@ -10,7 +10,7 @@ Breast cancer is very common among women, and early detection of cancer increase
 
 ## 1.3 What the system does
 
-The system takes **30 numeric measurements** of the cell nuclei in one FNA image and outputs a value between 0 and 1, the network's estimate that the mass is malignant (malignant if the value is at least 0.5). It is **decision support**: a second opinion for the specialist, not a replacement for one.
+The system takes **30 numeric measurements** of the cell nuclei in one FNA image. The neural network produces a malignancy score between 0 and 1. The fuzzy stage combines this score with three of the original measurements and returns a risk score between 0 and 100, with a risk of at least 50 classified as malignant. It is intended for educational decision-support experiments.
 
 ## 1.4 Success criteria
 
@@ -75,7 +75,7 @@ Each row corresponds to a patient. For each of the 10 measurements of the cell n
 
 1. **Collect:** We downloaded files `wdbc.data` and `wdbc.names` from UCI.
 2. **Clean:** We wrote `wdbc_clean.csv`: we dropped the ‘ID’ column, changed the labels such that ‘malignant’ is represented by 1 and ‘benign’ by 0, and added a header row. The clean file has 31 columns: the 30 features, named like ‘mean radius’, ‘radius SE’ and ‘worst radius’, followed by ‘diagnosis’. No patient rows were removed and no measurement values were changed.
-3. **Split:** The patients were randomly partitioned into 80% (455) for training and 20% (114) for testing, repeated five times. Hyperparameters (the size of the hidden layer and the number of training epochs) were selected using a validation set (20% of the training data); the test data was never used to choose them.
+3. **Split:** The patients were randomly partitioned into 80% (455) for training and 20% (114) for testing, repeated five times. For each split, 20% of the training data was held out for validation. The epoch count was selected from the mean validation loss across the five splits, and the hidden-layer size was investigated using the same procedure. Each training run excludes its own test partition.
 4. **Scale:** Each feature is mean centered and normalized by the standard deviation, calculated on the training data only.
 
 ## 2.3 Exploratory analysis
@@ -124,6 +124,8 @@ We built a **neuro-fuzzy system with a sequential integration strategy**. The ne
 
 This matches the brief's definition of a sequential hybrid: one technique processes the data and passes its output to the other as part of a pipeline.
 
+The neural network is implemented from scratch. The fuzzy stage uses Scikit-Fuzzy 0.5.0, which is permitted for the neuro-fuzzy option in the assignment. Its Mamdani inference follows the fuzzification, inference, aggregation, and centroid defuzzification steps from Lab 4.
+
 ## 3.2 Why a neural network
 
 - The decision depends on 30 numeric measurements that interact in ways that are hard to write as hand-made rules. A network learns this mapping from labelled examples.
@@ -136,7 +138,7 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 - **A neural network is a black box.** It returns one number, and nobody can say why. A fuzzy rule base is readable: each rule is an "IF … THEN …" sentence that a clinician can check, and the system can list which rules fired for a given patient.
 - **The fuzzy layer adds a second opinion.** It looks at three raw features (mean concave points, worst concave points, worst perimeter) that separate the two classes. In Section 2.3, for example, worst concave points averages 0.0744 for benign and 0.1822 for malignant patients. If the network and these features disagree, the rules lower the confidence and push the risk towards the middle. We picked these three because they separate benign from malignant patients better than any other feature: the gap between the benign and malignant averages is 1.64 (worst concave points), 1.62 (worst perimeter) and 1.61 (mean concave points) standard deviations.
 
-## 3.3 Why not either technique alone
+## 3.4 Comparison of the techniques
 
 | Option | Problem |
 |---|---|
@@ -144,11 +146,11 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 | Fuzzy logic only | We would have to design memberships and rules by hand for all 30 features, and nothing would be learned from the data. |
 | Neuro-fuzzy (ours) | The network does the learning; the fuzzy layer makes the final decision readable and flags disagreement. |
 
-## 3.4 Why sequential integration
+## 3.5 Why sequential integration
 
 The network is the main predictor, and the fuzzy system post-processes its output. One stage feeds the next in a straight pipeline, so each stage can be tested separately (the network alone is our baseline) and the hybrid can be compared fairly against it.
 
-## 3.5 What we expect, and what we do not
+## 3.6 Expected contribution of the hybrid
 
 The first three rules map the network score straight to a risk level (low → low, medium → medium, high → high). Because of this, the fuzzy layer is not expected to change many decisions; it is expected to make them **explainable** and to **move uncertain cases towards the middle** so they can be flagged for review. We therefore evaluate it on both accuracy and the review-band measure in Section 5, and we report honestly where it does and does not help.
 
@@ -183,7 +185,7 @@ The first three rules map the network score straight to a risk level (low → lo
  |  2. Rule evaluation -> 9 IF-THEN rules (AND=min, OR=max,  |
  |                        NOT=1-x)                           |
  |  3. Aggregation     -> strength per risk level (max)      |
- |  4. Defuzzification -> weighted average -> risk 0..100    |
+ |  4. Defuzzification -> centroid -> risk 0..100            |
  +-----------------------------------------------------------+
         |  risk r
         v
@@ -219,13 +221,17 @@ The first three rules map the network score straight to a risk level (low → lo
 | 8 | IF nn is low AND strong evidence THEN risk is medium | disagreement: do not stay confident |
 | 9 | IF nn is high AND NOT (high evidence) THEN risk is medium | disagreement: do not stay confident |
 
-**Rule evaluation and aggregation.** AND uses the minimum, OR the maximum, and NOT is 1 − x, as in Lab 4. The strength of a rule is the strength of its antecedent. When several rules give the same risk level, the strongest one is kept (like "R2 or R6" in the Lab 4 washing-machine example).
+**Rule evaluation and aggregation.** AND uses the minimum, OR the maximum, and NOT is 1 − x, as in Lab 4. The strength of a rule is the strength of its antecedent. When several rules give the same risk level, the strongest one is kept. Scikit-Fuzzy clips each output membership function at its corresponding strength and combines the clipped functions using the maximum at each risk value.
 
-**Defuzzification.** We use the weighted-average method from Lecture 11 and Lab 4: each output set is represented by its centroid (the mean of its defining points), weighted by its strength:
+**Defuzzification.** We use the centroid method from Lab 4. If `strength_i` is the aggregated strength of risk set `i` and `μ_i(z)` is its membership function at risk value `z`, the aggregated output is
 
-`risk = sum(strength_i * centroid_i) / sum(strength_i)`
+`μ_agg(z) = max_i(min(strength_i, μ_i(z)))`
 
-The centroids are very low 8.3, low 25, medium 50, high 75, very high 91.7. The final label is malignant when the risk is at least 50.
+The crisp risk is the centre of gravity of that aggregated shape over the range 0 to 100.
+
+`risk = ∫ z × μ_agg(z) dz / ∫ μ_agg(z) dz`
+
+Scikit-Fuzzy calculates this value with `defuzzify_method="centroid"`. The final label is malignant when the risk is at least 50.
 
 ## 4.3 Worked example
 
@@ -235,19 +241,20 @@ The program `demo.py` prints every stage for one patient. For test patient 1 of 
 - Worst perimeter is 103.7, which is low with membership 0.30 and medium with membership 0.70. The other two features are low with membership 1.00.
 - Rule 1 fires with strength 1.00. Rule 4 fires with strength min(1.00, min(1.00, 0.30, 1.00)) = 0.30.
 - Output strengths: very low 0.30, low 1.00.
-- Risk = (0.30 × 8.33 + 1.00 × 25) / (0.30 + 1.00) = **21.2**, which is below 50, so the decision is **benign**. The true diagnosis is benign.
+- The very-low risk triangle is clipped at approximately 0.30 and the low risk triangle at 1.00. The maximum of these clipped shapes forms the aggregated output. Its centroid is **24.1**, which is below 50, so the decision is **benign**. The true diagnosis is benign.
 
 ## 4.4 Code structure
 
 | Folder / file | Content |
 |---|---|
 | `nn/` | Part 1: layers, activations, loss, optimiser, network, metrics, scaler, save/load |
-| `hybrid/membership.py`, `rules.py`, `fuzzy_system.py`, `defuzzify.py` | Generic fuzzy engine (sets, AND/OR/NOT rules, inference, three defuzzification methods) |
-| `hybrid/wdbc_fuzzy.py` | The WDBC fuzzy variables and the nine rules |
+| `hybrid/wdbc_fuzzy.py` | Scikit-Fuzzy membership functions, the nine rules, Mamdani inference, centroid defuzzification and explanations |
 | `hybrid/hybrid_model.py` | `HybridModel`: runs the network, then the fuzzy system, and builds the explanation |
-| `experiments/` | Baseline and hybrid experiments |
+| `experiments/baseline_wdbc.py` | Neural network validation, training, testing and save/load verification |
+| `experiments/hybrid_wdbc.py` | Baseline and hybrid comparison over five splits |
+| `experiments/explain_patients.py` | Step-by-step explanations for five selected test patient scenarios |
 | `demo.py` | Prints the full explanation for a chosen patient |
-| `tests/` | 67 automated tests |
+| `tests/` | 55 automated tests |
 
 ---
 
@@ -258,7 +265,7 @@ The program `demo.py` prints every stage for one patient. For test patient 1 of 
 - **Data:** the Breast Cancer Wisconsin (Diagnostic) data, 569 patients, 30 features (Section 2).
 - **Splits:** five different random splits (seeds 1 to 5), each with 455 training and 114 test patients. All results are the mean and standard deviation over these five test sets. Using five splits protects us from drawing conclusions from one lucky or unlucky split.
 - **Metrics:** accuracy, **malignant recall** (the share of cancers found, because a missed cancer is the costly mistake), the confusion matrix, and the majority-class baseline (always predict benign).
-- **Choosing settings:** epochs and hidden-layer size were chosen using a validation part cut from the training data only. The test sets were used once, at the end.
+- **Choosing settings:** each validation run uses a partition of its own training data. The epoch count is selected from the average validation loss, with eight hidden units retained after comparing hidden-layer sizes. The repeated partitions overlap across seeds, so the shared hyperparameter selection is not fully independent of every test partition.
 - **Review bands**, fixed before looking at any test result: a patient is "suspicious" if the network score is in [0.4, 0.6) or the hybrid risk is in [40, 60).
 
 ## 5.2 Choosing the network settings (validation data)
@@ -325,10 +332,10 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 ## 5.5 Discussion
 
-1. **Accuracy and recall did not improve.** The hybrid reproduces the network's decisions. This is what the rule base predicts (Section 3.5): rules 1 to 3 pass the network's verdict through, and the extra rules only change the risk by a few points around the 50 threshold.
+1. **Accuracy and recall.** The hybrid reproduces the network's decisions on all five splits. Rules 1 to 3 provide risk levels based on the NN score, and the additional rules adjust the risk according to the three features. These adjustments did not cross the classification threshold in the evaluated test data (Section 3.6).
 2. **The hybrid adds explanation.** For every patient the system lists the rules that fired and the membership values behind them (Section 6). The network alone cannot do this.
-3. **The review band is useful but not complete.** The bands flag only 8 patients, and 5 of the 15 errors are among them. The other 10 errors are confident mistakes: for example, test patient 0 of split 1 is malignant, but the network score is 0.0672 and all three features are only "medium", so no disagreement rule fires and the risk is 25.0 (benign).
-4. **Limitation and possible improvement.** The disagreement rules (8 and 9) fire only when the features are *high*. Cases like patient 0, where the network says "low" and the features are "medium", are not covered. A rule for this case, and tuning the fuzzy sets with a genetic algorithm, are natural next steps. Any such change should be chosen on validation data and then tested once on the test splits, to avoid tuning to the test set.
+3. **Review-band coverage.** The bands flag only 8 patients, and 5 of the 15 errors are among them. The other 10 errors are confident mistakes. For example, test patient 0 of split 1 is malignant, but the network score is 0.0672. The three selected features have predominantly medium memberships, with a high membership of 0.19 for worst concave points. Rule 8 requires all three high memberships, so it does not fire and the risk is 25.0 (benign).
+4. **Limitation and possible improvement.** Rule 8 raises risk when the NN score is low and all three features are high. Rule 9 reduces risk when the NN score is high and the features provide little high evidence. A rule for low NN scores with predominantly medium features, or tuning the fuzzy sets, could be investigated using validation data and evaluated on an independent test set.
 5. **Limits of the study.** One dataset, five splits, and a small test set per split (114 patients), so a difference of one or two patients moves accuracy by about 1%. The system is a course project and not a medical device.
 
 ---

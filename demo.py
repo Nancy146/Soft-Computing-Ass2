@@ -50,7 +50,7 @@ def show_patient(hybrid, x_row, true_label):
         if strength > 0:
             print(f"    {label:9s} {strength:.2f}")
 
-    print("\n[6] Defuzzification (weighted average)")
+    print("\n[6] Defuzzification (centroid of the aggregated output)")
     print(f"    risk = {info['risk']:.1f} / 100   (malignant if >= {hybrid.threshold:.0f})")
     print(f"\nHYBRID DECISION: {info['decision'].upper()}   |   true diagnosis: {label_name(true_label)}"
           f"   ->   {'correct' if info['decision'] == label_name(true_label) else 'WRONG'}")

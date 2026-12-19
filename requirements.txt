@@ -2,3 +2,6 @@ numpy==2.2.6
 matplotlib==3.10.9
 pytest==9.2.0
 scikit-fuzzy==0.5.0
+scipy>=1.15.3,<1.17
+networkx>=3.4.2,<4
+packaging>=24.2,<27
