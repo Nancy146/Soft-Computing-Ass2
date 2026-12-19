@@ -370,6 +370,22 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 ## A.1 Our initial design (before using AI)
 
+This section describes the design idea we started from. The final implementation, and the choices we made while building it, are explained in Sections 3 to 5.
+
+**Problem.** Our goal was to classify a breast tumour as benign or malignant from numeric measurements of the cell nuclei in a digital image of a fine needle aspirate. We treated this as a binary classification problem in which missing a malignant tumour is the most serious error.
+
+**Neural network.** We planned to implement a feed-forward neural network from scratch in Python using NumPy, without any ready-made neural network library. The network would have an input layer with one input per dataset feature, a hidden layer, and an output layer that produces a single score between 0 and 1, interpreted as the network's estimate that the tumour is malignant. It would be trained with forward propagation and backpropagation, and it would support evaluation, prediction, and saving and loading the trained model.
+
+**Fuzzy logic.** We planned to use fuzzy logic to describe values in linguistic terms, in the way a specialist might describe a measurement as "low", "medium" or "high". Both the network's score and a small number of selected medical features would be represented by fuzzy sets with membership functions, and IF–THEN rules would combine them into a risk level.
+
+**Hybrid integration.** We chose a sequential design. First, the neural network processes the patient's measurements and produces its score. Then the fuzzy system takes that score together with the selected features, applies its rules, and produces a risk value and a final decision. Because each rule is a readable sentence, the rules that fire for a patient also explain the decision.
+
+```
+patient measurements --> neural network --> score --+
+selected features ----------------------------------+--> fuzzy rules --> risk + explanation --> benign / malignant
+```
+
+**Expected benefits.** We expected the neural network to provide the predictive ability, because it can learn from labelled examples patterns that are hard to write as rules. We expected the fuzzy system to provide interpretability, because its rules and membership degrees show why a decision was made. Our aim was a system whose decisions are easier to understand and check than those of a neural network alone.
 
 ## A.2 Where and how we used AI
 Tool: Claude
@@ -384,6 +400,149 @@ For the experiments, check that we're not using test data when choosing the mode
 Finally, check the results against what's written in the report and see if there are any differences or things that don't seem right.
 
 Please run the tests too and give me the actual results, including any errors or unexpected behavior. Don't modify the code or adjust the results just to make them match the report.
+
+### Prompts used during implementation
+
+**Person 1**
+
+> For this, you will write the neural network using NumPy.
+>
+> You should put different parts of your neural network in different classes (layers, activation functions, loss functions and optimizers). This will help you easily add more parts to the network later.
+>
+> For layers you should create a Dense layer class that inherits from a Layer class.
+>
+> Y = X @ W + b
+>
+> Layer weights should be initialized with small random values and biases with 0. Each layer should have a forward and backward pass.
+>
+> Write activation functions for ReLU, Sigmoid, Tanh and Linear and their derivatives. Make sure the Sigmoid function is numerically stable.
+>
+> For the loss functions, implement MSE using:
+>
+> Loss = 0.5 \* mean((y_pred - y_true)²)
+>
+> For backpropagation, use its derivative with respect to the predictions.
+>
+> The NeuralNetwork class should allow the user to change both layers and some of its hyper parameters. It should support forward and backward passes of gradient descent with a mini batch or a randomly selected training set. Continue training until the validation loss no longer decreases. Predictions should be classified as 1 if the network predicts values greater than 0.5, and 0 otherwise.
+>
+> Write a method to assess network predictions using metric functions.
+>
+> Implement saving and loading of the model using JSON format to represent the model’s weights, biases, loss, optimizer and other parameters. Create a separate class to register each of the components of the model.
+>
+> Keep the code simple and clean, first calculate gradients, then update weights. Complete the back propagation step starting with the output layer.
+
+**Person 2**
+
+> Implement optimizer, scaler, train_test_split and classification metrics.
+>
+> Follow existing code structure and use NumPy where appropriate.
+>
+> Create an Optimizer base class. It should have a step method with parameters for network layers and a learning rate. After creating the base class implement SGD:
+>
+> w = w - learning_rate \* gradient
+>
+> b = b - learning_rate \* db
+>
+> Create methods to_dict and from_dict to serialize, and an optimizer registry class to deserialize.
+>
+> Create a Scaler base class and a StandardScaler class. First find the mean and standard deviation of each feature across samples (axis=0). Then write the feature scaling step as:
+>
+> x_scaled = (x - mean) / std
+>
+> Replace features with 0 standard deviation with standard deviation of 1.
+>
+> Create a train_test_split method to randomly shuffle the indices of samples and split X and y using those indices according to the test set size. Use default_rng of NumPy to set the random seed.
+>
+> Within classification_metrics, first write a to_labels method to turn sigmoid predictions into classes using a threshold of 0.5. After that create methods to calculate overall accuracy, a confusion matrix and recall for binary classes. Put the true classes in rows for the confusion matrix. If the true positive class doesn’t have any examples in the sample, let recall be 0.
+
+**Person 3**
+
+> I am building a neural network to classify the WDBC dataset (wdbc.data) using only NumPy.
+>
+> I need the following:
+>
+> 1\. **Data:** Load data with csv. Delete first column. Change M to 1 and B to 0. Confirm data shape is (569,30), (569,1). Verify the positive and negative class counts are 212 and 357. Use 80% of the data to create a training set and 20% to create a test set. Use 20% of the training set to create a validation set. Standardize both the training, validation and test sets using the mean and standard deviation of only the training set.
+>
+> 2\. **Network architecture:** 30 input units, 8 hidden units with sigmoid activation, 1 output unit with sigmoid activation. Set biases to 0, weights to small random numbers.
+>
+> 3\. **Training:** For forward and backpropagation do so sample by sample.
+>
+> E = 1/2(y-a)²
+>
+> δoutput = (a-y)a(1-a)
+>
+> δhidden = (Σ δoutput × w) × a(1-a)
+>
+> w = w - 0.3 × δ × input
+>
+> Calculate the average loss in each epoch and print it out. For backpropagation, calculate the delta values of the hidden units before updating weights of the output unit.
+>
+> 4\. **Experiments:** Train the neural net for 5, 10, 25, 50, 100, and 200 epochs. Find the best model configuration based on loss on the validation set. On the test set, evaluate the loss, the accuracy and recall of predictions for the malignant class. Construct a confusion matrix. Repeat this process 5 times, creating different data partitions each time. Create a confusion matrix on test data. Compare results to predicting the most frequent class for all examples.
+>
+> 5\. **Saving and predictions:** Save the model as JSON and use threshold 0.5 to make classification predictions for new cases.
+>
+> 6\. **Hand calculation:** Before training the network perform a hand calculation. Set up a network with 2 inputs, 2 hidden neurons with sigmoid activation, 1 output neuron with sigmoid activation. Input x=[0,1], y=0, bias=1. For hidden layer neurons weights are [0.3, -0.9, 1] and [-1.2, 1, 1]. For output layer neuron weights are [1, 0.8] and bias 0. Learning rate is 0.3. Output what you calculated. It should be around 0.759 with delta 0.139. Output layer weights after update should be around 0.967 and 0.78.
+>
+> Keep the code simple, object-oriented and explain the important parts clearly.
+
+**Person 4**
+
+> Please write code to create a fuzzy logic system and a HybridModel with a fuzzy logic system and a neural network inside it.
+>
+> The fuzzy system should use the library scikit-fuzzy. It should have inputs mean concave points (mc), worst concave points (wc), worst perimeter (wp) and neural network (nn).
+>
+> Define the membership functions for the NN score using these sets:
+>
+> - low: (0, 0, 0.25, 0.5)
+> - medium: (0.25, 0.5, 0.75)
+> - high: (0.5, 0.75, 1, 1)
+>
+> Define 5 membership sets for the output risk from 0 to 100:
+>
+> - very low: (0, 0, 25)
+> - low: (0, 25, 50)
+> - medium: (25, 50, 75)
+> - high: (50, 75, 100)
+> - very high: (75, 100, 100)
+>
+> Using the training data find the median value for benign and malignant examples for each of the three medical features to create low, medium and high membership sets. Let the maximum value of the feature space be 2 times the maximum value found in the training data for that feature.
+>
+> Write the following fuzzy rules based on neural network output:
+>
+> - NN low → risk low
+> - NN medium → risk medium
+> - NN high → risk high
+> - NN low AND all three features low → very low risk
+> - NN high AND all three features high → very high risk
+> - NN medium AND all three features high → high risk
+> - NN medium AND all three features low → low risk
+> - NN low AND all three features high → a configurable conflict output (default medium)
+> - NN high AND none of the features is high → medium risk
+>
+> Use ‘OR’ operation to evaluate the ‘high’ rules, and use ‘AND’ to evaluate rules with all features being ‘high’ or all features being ‘low’.
+>
+> The output should use centroid defuzzification.
+>
+> In HybridModel first run the neural network. Use its output and other features as inputs to the fuzzy system. Map the output risk value of the fuzzy logic part to a scale of 0 to 100 and based on whether it is greater than 50 or not output prediction of the model.
+>
+> Implement explain method to return predictions of neural network, fuzzy membership of features, fired rules, risk of predictions and class prediction label.
+>
+> Do not use column indexes in the code, use the name of the column instead. Keep the code simple and consistent with other classes in this project.
+
+**Person 5**
+
+> Implement a demo file for my Neuro-Fuzzy project using the existing components.
+>
+> The demo should:
+> - Load, split, and standardize the WDBC dataset.
+> - Experiment with different epochs and hidden-layer sizes.
+> - Train and evaluate the Neural Network across five random seeds.
+> - Integrate the trained Neural Network with the Fuzzy System.
+> - Compare both models using accuracy, recall, and confusion matrices.
+> - Display sample predictions and fuzzy rule explanations.
+> - Print and save the experimental results in JSON.
+>
+> Keep the code simple and modular. Reuse existing components, prevent data leakage, and explain each function.
 
 ### Planning, data and testing prompts
 
