@@ -1,23 +1,28 @@
-REAL MODEL DEMONSTRATION — WDBC split seed 1
-Architecture: Dense(30, 8) -> Sigmoid -> Dense(8, 1) -> Sigmoid
-Selected epochs: 10
-Input sample: first test row (actual diagnosis: malignant)
-NN malignancy score: 0.067216
+Split seed 1: 455 training patients, 114 test patients
+Network test accuracy on this split: 0.9561
+Test patient #0
 
-Fuzzified memberships:
-  nn: low=1.0000, medium=0.0000, high=0.0000
-  mc: low=0.1272, medium=0.8728, high=0.0000
-  wc: low=0.0000, medium=0.8082, high=0.1918
-  wp: low=0.0237, medium=0.9763, high=0.0000
+[1] Raw measurements used by the fuzzy stage
+    mean concave points    = 0.0507
+    worst concave points   = 0.1383
+    worst perimeter        = 110.3000
 
-Fired rules:
-  IF nn is low THEN output is low  [strength=1.0000]
+[2] Neural network (30 features -> score in 0..1)
+    malignancy score = 0.0672  ->  NN alone says: benign
 
-Output strengths:
-  very low: 0.0000
-  low: 1.0000
-  medium: 0.0000
-  high: 0.0000
-  very high: 0.0000
-Defuzzified risk: 25.0000 / 100
-Decision: benign
+[3] Fuzzification (degree of membership in each fuzzy set)
+    nn : low=1.00, medium=0.00, high=0.00
+    mc : low=0.13, medium=0.87, high=0.00
+    wc : low=0.00, medium=0.81, high=0.19
+    wp : low=0.02, medium=0.98, high=0.00
+
+[4] Rules that fired (strength > 0)
+    1.00  IF nn is low THEN risk is low
+
+[5] Aggregated output strength per risk level
+    low       1.00
+
+[6] Defuzzification (centroid)
+    risk = 25.0 / 100   (malignant if >= 50)
+
+HYBRID DECISION: BENIGN   |   true diagnosis: malignant   ->   WRONG
