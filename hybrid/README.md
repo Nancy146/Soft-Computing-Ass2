@@ -1,4 +1,4 @@
-# hybrid/ : the neuro-fuzzy part (Role 4), built with scikit-fuzzy
+# hybrid/ : the neuro-fuzzy part, built with scikit-fuzzy
 
 ## What it does
 A sequential pipeline, **NN -> fuzzy** (Part 2 of the assignment, "Neuro-Fuzzy, Sequential"). The assignment allows any
@@ -27,13 +27,15 @@ mean concave points, worst concave points, worst perimeter (raw) --------+--> fu
 | Defuzzification | `defuzzify_method="centroid"` (centre of gravity of the aggregated shape) |
 
 ## Design decisions
-Chosen by you: sequential NN -> fuzzy; the rules use the NN score plus the team's top 3 features (mean concave points,
-worst concave points, worst perimeter); use a fuzzy library.
-Forced by the library: scikit-fuzzy has no weighted-average defuzzification (it offers centroid, bisector, mean / smallest /
-largest of maximum), so the output uses the **centroid**. Before the switch, a manual implementation with the same design
-agreed with the library to within 0.006 (on the 0-100 scale) on 404 test inputs, with no decision differences.
+- **Integration:** sequential NN -> fuzzy. The rules combine the NN score with the three features that best separate the
+  classes (mean concave points, worst concave points, worst perimeter).
+- **Fuzzy library:** the fuzzy part uses scikit-fuzzy. The library has no weighted-average defuzzification (it offers
+  centroid, bisector, and mean / smallest / largest of maximum), so the output uses the **centroid**. Before the switch,
+  a manual implementation with the same design agreed with the library to within 0.006 (on the 0-100 scale) on 404 test
+  inputs, with no decision differences.
 
-Defaults I proposed, which you can change (change them on validation data, never by looking at test results):
+## Default settings
+These settings can be changed, but any change must be chosen on validation data, never by looking at test results:
 - feature sets: low = up to the benign median, high = from the malignant median, medium = the overlap (built from training data only);
 - NN-score sets: low (0, 0, 0.25, 0.5), medium (0.25, 0.5, 0.75), high (0.5, 0.75, 1, 1);
 - risk sets: five triangles on 0..100 (very low ... very high), spaced 25 apart;
