@@ -96,8 +96,8 @@ We evaluated candidate datasets using a simple neural network: two layers of sig
 
 | Dataset | Accuracy | Decision |
 |---|---|---|
-| **WDBC, all 30 features** | **98.1% ± 1.5** (malignant recall 0.97) | **Chosen** |
-| WDBC, top 3 features | 93.2% ± 1.5 | still useful with few inputs |
+| **WDBC, all 30 features** | **97.9% ± 1.4** (malignant recall 0.97) | **Chosen** |
+| WDBC, top 3 features | 93.0% ± 2.3 | still useful with few inputs |
 | WDBC, always guessing the most common class | 60.9% | reference point |
 | Heart Disease (Cleveland) | 70% ± 6.7 | rejected: noisy |
 | Indian Liver Patient (ILPD) | below the most-common-class guess | rejected |
@@ -134,7 +134,7 @@ This matches the brief's definition of a sequential hybrid: one technique proces
 
 - **The problem is graded, not crisp.** Medical measurements such as "concave points" or "perimeter" do not have a sharp boundary between "normal" and "abnormal". A tumour with a mean concave-points value halfway between the benign and malignant averages is partly "medium" and partly "high". Fuzzy sets express exactly this.
 - **A neural network is a black box.** It returns one number, and nobody can say why. A fuzzy rule base is readable: each rule is an "IF … THEN …" sentence that a clinician can check, and the system can list which rules fired for a given patient.
-- **The fuzzy layer adds a second opinion.** It looks at three raw features (mean concave points, worst concave points, worst perimeter) that separate the two classes. In Section 2.3, for example, worst concave points averages 0.0744 for benign and 0.1822 for malignant patients. If the network and these features disagree, the rules lower the confidence and push the risk towards the middle. *(Team: add one sentence on why you picked each of the three features, since the TA may ask.)*
+- **The fuzzy layer adds a second opinion.** It looks at three raw features (mean concave points, worst concave points, worst perimeter) that separate the two classes. In Section 2.3, for example, worst concave points averages 0.0744 for benign and 0.1822 for malignant patients. If the network and these features disagree, the rules lower the confidence and push the risk towards the middle. We picked these three because they separate benign from malignant patients better than any other feature: the gap between the benign and malignant averages is 1.64 (worst concave points), 1.62 (worst perimeter) and 1.61 (mean concave points) standard deviations.
 
 ## 3.3 Why not either technique alone
 
@@ -191,13 +191,13 @@ The first three rules map the network score straight to a risk level (low → lo
  (plus the list of rules that fired = explanation)
 ```
 
-*(Replace this text diagram with a drawn figure in the final report if you prefer.)*
+![System architecture](../results/screenshots/hybrid_architecture.png)
 
 ## 4.2 Stage by stage
 
 **Preprocessing.** The 30 features are standardised (zero mean, unit variance). The scaler is fitted on the training data only, so no information from the test set leaks into training. The fuzzy stage receives the original, unscaled values of its three features so that the fuzzy sets stay in real medical units.
 
-**Neural network (Part 1).** A fully connected feed-forward network with one hidden layer of 8 sigmoid neurons and one sigmoid output neuron. It is trained with stochastic backpropagation (one update per example), mean squared error, and a learning rate of 0.15 for 10 epochs. Epochs and hidden size were chosen on validation data taken from the training set (Section 5.2). The trained model and scaler can be saved to JSON files and loaded again; the reloaded model gives identical predictions.
+**Neural network (Part 1).** A fully connected feed-forward network with one hidden layer of 8 sigmoid neurons and one sigmoid output neuron. It is trained with stochastic backpropagation (one update per example), mean squared error, and a learning rate of 0.3 for 10 epochs. Epochs and hidden size were chosen on validation data taken from the training set (Section 5.2). The trained model and scaler can be saved to JSON files and loaded again; the reloaded model gives identical predictions.
 
 **Fuzzification.** Every input has three fuzzy sets, *low*, *medium* and *high*:
 
@@ -247,7 +247,7 @@ The program `demo.py` prints every stage for one patient. For test patient 1 of 
 | `hybrid/hybrid_model.py` | `HybridModel`: runs the network, then the fuzzy system, and builds the explanation |
 | `experiments/` | Baseline and hybrid experiments |
 | `demo.py` | Prints the full explanation for a chosen patient |
-| `tests/` | 66 automated tests |
+| `tests/` | 67 automated tests |
 
 ---
 
@@ -267,12 +267,12 @@ Number of epochs (8 hidden neurons):
 
 | Epochs | Validation loss | Accuracy | Malignant recall |
 |---|---|---|---|
-| 5 | 0.0226 ± 0.0095 | 0.9780 | 0.9584 |
-| **10** | **0.0202 ± 0.0105** | 0.9802 | 0.9590 |
-| 25 | 0.0214 ± 0.0116 | 0.9714 | 0.9415 |
-| 50 | 0.0244 ± 0.0122 | 0.9670 | 0.9364 |
-| 100 | 0.0318 ± 0.0185 | 0.9582 | 0.9312 |
-| 200 | 0.0370 ± 0.0211 | 0.9538 | 0.9312 |
+| 5 | 0.0115 ± 0.0046 | 0.9780 | 0.9584 |
+| **10** | **0.0102 ± 0.0052** | 0.9824 | 0.9641 |
+| 25 | 0.0108 ± 0.0058 | 0.9736 | 0.9415 |
+| 50 | 0.0123 ± 0.0061 | 0.9670 | 0.9364 |
+| 100 | 0.0158 ± 0.0092 | 0.9582 | 0.9312 |
+| 200 | 0.0179 ± 0.0109 | 0.9560 | 0.9312 |
 
 The loss is lowest at 10 epochs and then rises: training for longer starts to over-fit the training data, so we use **10 epochs**.
 
@@ -280,11 +280,11 @@ Hidden-layer size (10 epochs):
 
 | Hidden neurons | Validation loss | Accuracy | Malignant recall |
 |---|---|---|---|
-| 2 | 0.0206 ± 0.0104 | 0.9780 | 0.9525 |
-| 4 | 0.0205 ± 0.0104 | 0.9824 | 0.9590 |
-| 8 | 0.0202 ± 0.0105 | 0.9802 | 0.9590 |
-| 16 | 0.0200 ± 0.0106 | 0.9802 | 0.9590 |
-| 32 | 0.0203 ± 0.0109 | 0.9780 | 0.9590 |
+| 2 | 0.0103 ± 0.0052 | 0.9780 | 0.9525 |
+| 4 | 0.0103 ± 0.0052 | 0.9824 | 0.9590 |
+| 8 | 0.0102 ± 0.0052 | 0.9824 | 0.9641 |
+| 16 | 0.0100 ± 0.0053 | 0.9802 | 0.9590 |
+| 32 | 0.0101 ± 0.0055 | 0.9780 | 0.9590 |
 
 All sizes perform almost the same (the differences are far smaller than the standard deviation), so the size is not critical. We kept **8 hidden neurons**, which is small and fast.
 
@@ -299,7 +299,7 @@ All sizes perform almost the same (the differences are far smaller than the stan
 | 5 | 0.9649 | 0.9318 | 3 | 1 |
 | **Mean ± std** | **0.9737 ± 0.0184** | **0.9491 ± 0.0425** | | |
 
-Mean test loss is 0.0191 ± 0.0123, against a majority-class accuracy of 0.6088 ± 0.0153. Over the five test sets there are 15 errors in 570 predictions (11 missed cancers and 4 false alarms). Note that the five test sets overlap, so these are counts over splits, not 570 different patients.
+Mean test loss is 0.0096 ± 0.0062, against a majority-class accuracy of 0.6088 ± 0.0153. Over the five test sets there are 15 errors in 570 predictions (11 missed cancers and 4 false alarms). Note that the five test sets overlap, so these are counts over splits, not 570 different patients.
 
 We also checked that saving the model and scaler to JSON and loading them again gives identical predictions (`True`).
 
@@ -327,7 +327,7 @@ Review bands (how many patients are flagged as suspicious, and how many of those
 
 1. **Accuracy and recall did not improve.** The hybrid reproduces the network's decisions. This is what the rule base predicts (Section 3.5): rules 1 to 3 pass the network's verdict through, and the extra rules only change the risk by a few points around the 50 threshold.
 2. **The hybrid adds explanation.** For every patient the system lists the rules that fired and the membership values behind them (Section 6). The network alone cannot do this.
-3. **The review band is useful but not complete.** The bands flag only 8 patients, and 5 of the 15 errors are among them. The other 10 errors are confident mistakes: for example, test patient 0 of split 1 is malignant, but the network score is 0.0675 and all three features are only "medium", so no disagreement rule fires and the risk is 25.0 (benign).
+3. **The review band is useful but not complete.** The bands flag only 8 patients, and 5 of the 15 errors are among them. The other 10 errors are confident mistakes: for example, test patient 0 of split 1 is malignant, but the network score is 0.0672 and all three features are only "medium", so no disagreement rule fires and the risk is 25.0 (benign).
 4. **Limitation and possible improvement.** The disagreement rules (8 and 9) fire only when the features are *high*. Cases like patient 0, where the network says "low" and the features are "medium", are not covered. A rule for this case, and tuning the fuzzy sets with a genetic algorithm, are natural next steps. Any such change should be chosen on validation data and then tested once on the test splits, to avoid tuning to the test set.
 5. **Limits of the study.** One dataset, five splits, and a small test set per split (114 patients), so a difference of one or two patients moves accuracy by about 1%. The system is a course project and not a medical device.
 
